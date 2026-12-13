@@ -1,7 +1,6 @@
 package ru.teaform.app.data
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,7 +28,7 @@ import javax.crypto.KeyGenerator
 class StorageTest {
     @get:Rule val files = TemporaryFolder()
 
-    @Test fun `Room opens a database created from the exported schema`() = runBlocking {
+    @Test fun `Room migrates the exported schema and refreshes the old sync cursor`() = runBlocking {
         withTimeout(5_000) {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val exported = checkNotNull(javaClass.getResourceAsStream("/ru.teaform.app.data.TeaDatabase/1.json"))
@@ -46,15 +45,22 @@ class StorageTest {
                 }
                 exported.getValue("setupQueries").jsonArray.forEach { sqlite.execSQL(it.jsonPrimitive.content) }
                 sqlite.version = exported.getValue("version").jsonPrimitive.int
-                sqlite.execSQL("INSERT INTO sync_state (owner, cursor) VALUES ('taster', 'resume')")
+                sqlite.execSQL("INSERT INTO sync_state (owner, cursor, lastSync) VALUES ('taster', 'resume', 20)")
+                sqlite.execSQL("INSERT INTO sessions VALUES ('taster', 'draft', '{}', 0, 10, 0)")
+                sqlite.execSQL("INSERT INTO outbox (owner, id, generation, conflictRevision) VALUES ('taster', 'draft', 1, 0)")
             }
-            val database = Room.databaseBuilder(context, TeaDatabase::class.java, "exported-v1.db").build()
-            val cursor = try {
-                database.tea().state("taster")?.cursor
+            val database = TeaDatabase.open(context, "exported-v1.db")
+            val migrated = try {
+                val dao = database.tea()
+                listOf(dao.state("taster"), dao.session("taster", "draft"), dao.operation("taster", "draft"))
             } finally {
                 database.close()
             }
-            assertEquals("resume", cursor)
+            assertEquals(listOf(
+                SyncState("taster", lastSync = 20),
+                SessionRow("taster", "draft", "{}", updatedAt = 10, localCreatedAt = 10),
+                OutboxRow("taster", "draft"),
+            ), migrated)
         }
     }
 

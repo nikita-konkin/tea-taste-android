@@ -108,7 +108,7 @@ const bundling = {
 };
 const json = JSON.stringify(bundling, null, 2) + '\n';
 if (check) {
-  if (readFileSync(out, 'utf8') !== json) {
+  if (readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== json) {
     throw Error('Bundled site-form.json is stale. Run node tools/export-app-data.cjs.');
   }
 } else {
