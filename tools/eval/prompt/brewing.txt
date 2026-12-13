@@ -1,0 +1,2 @@
+Верни объект с полями number, description, time, rating, aromas, tastes.
+[Пролив {number}] {transcript}

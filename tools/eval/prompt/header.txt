@@ -1,0 +1,3 @@
+Верни объект с полями isTeaTasting, topic, nameRU, type, country, shop, weight, volume, temperature, price, water, teaware, brewingtype, description.
+[О чае] {about}
+[Пролив 1] {firstBrewing}

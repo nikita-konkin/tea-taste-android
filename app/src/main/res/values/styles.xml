@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TeaForm" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF8EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.wav
+*.flac
+*.m4a
+*.mp3
+*.onnx
+*.gguf
+*.bin
+*.part
+truth.json
+meta.json
+evalset*/
+bundle*/
+*.jsonl
+results/*
+!results/smoke-*.md

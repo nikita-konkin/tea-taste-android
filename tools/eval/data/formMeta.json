@@ -1,0 +1,10 @@
+{
+  "origin": "https://teaform.ru",
+  "logic": {
+    "filled": "(value) => value !== undefined && value !== null && value !== '' && value !== 'none'",
+    "formSummary": "(form, brewings = [], locale = DEFAULT_LOCALE) => [\n  teaTypeName(form.type, locale),\n  translateOption(form.country, locale),\n  form.averageRating != null\n    ? translate('meta.rating', locale, { n: form.averageRating })\n    : '',\n  brewings.length\n    ? `${brewings.length} ${pluralize(brewings.length, locale, PLURALS.steeps[locale] || PLURALS.steeps[DEFAULT_LOCALE])}`\n    : '',\n  (brewings.find((b) => filled(b.description)) || {}).description,\n].filter(Boolean).join(' · ')",
+    "formDescription": "(form, brewings = [], locale = DEFAULT_LOCALE) => {\n  const summary = formSummary(form, brewings, locale);\n  const head = translate('tasting.description', locale, { name: form.nameRU });\n  return `${head}${summary ? `. ${summary}` : ''}`;\n}",
+    "formJsonLd": "(form, previewUrl, locale = DEFAULT_LOCALE) => {\n  const author = Array.isArray(form.owner) ? form.owner[0] : form.owner;\n  return {\n    '@context': 'https://schema.org',\n    '@type': 'Review',\n    name: form.nameRU,\n    datePublished: form.createdAt,\n    inLanguage: LOCALE_TAG[locale],\n    itemReviewed: {\n      '@type': 'Product',\n      name: form.nameRU,\n      category: teaTypeName(form.type, locale) || form.type,\n      ...(form.country ? { countryOfOrigin: translateOption(form.country, locale) } : {}),\n    },\n    ...(author ? { author: { '@type': 'Person', name: author.nickname || author.name } } : {}),\n    ...(form.averageRating != null ? {\n      reviewRating: {\n        '@type': 'Rating',\n        ratingValue: form.averageRating,\n        bestRating: 10,\n        worstRating: 1,\n      },\n    } : {}),\n    ...(previewUrl ? { image: `${ORIGIN}${previewUrl}` } : {}),\n  };\n}",
+    "clamp": "(text, max = 160) => {\n  const clean = String(text || '').replace(/\\s+/g, ' ').trim();\n  if (clean.length <= max) return clean;\n  const cut = clean.slice(0, max);\n  return `${cut.slice(0, cut.lastIndexOf(' ')) || cut}…`;\n}"
+  }
+}

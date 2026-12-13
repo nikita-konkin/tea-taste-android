@@ -1,0 +1,2 @@
+Верни объект с полями number, description, aromas. Номер сухого листа: {number}.
+[Сухой лист] {transcript}

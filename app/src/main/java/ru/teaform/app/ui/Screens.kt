@@ -1,0 +1,458 @@
+﻿package ru.teaform.app.ui
+
+import android.text.format.DateFormat
+import android.util.Patterns
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import ru.teaform.app.BuildConfig
+import ru.teaform.app.R
+import ru.teaform.app.data.LoginView
+import ru.teaform.app.data.SessionContent
+import ru.teaform.app.data.SessionItem
+import ru.teaform.app.data.SyncState
+import java.util.Date
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable (Modifier) -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                navigationIcon = { if (back != null) TextButton(onClick = back) { Text(stringResource(R.string.back)) } },
+                actions = { actions() },
+            )
+        },
+    ) { insets ->
+        Box(Modifier.padding(insets).fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+            content(Modifier.widthIn(max = 840.dp).fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+internal fun ScrollPage(modifier: Modifier, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.verticalScroll(scroll).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+}
+
+@Composable
+internal fun Section(text: String) {
+    Text(text, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+internal fun ErrorText(error: String?) {
+    if (error == null) return
+    val text = when (error) {
+        "network_error" -> stringResource(R.string.network_error)
+        "invalid_response" -> stringResource(R.string.invalid_response)
+        else -> error.trim().removeSuffix(".")
+    }
+    Text(text, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+internal fun SignInScreen(
+    busy: Boolean,
+    error: String?,
+    signIn: (String, String) -> Unit,
+    signUp: () -> Unit,
+    reset: () -> Unit,
+    settings: () -> Unit,
+    back: (() -> Unit)? = null,
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by androidx.compose.runtime.remember { mutableStateOf("") }
+    var attempted by rememberSaveable { mutableStateOf(false) }
+    val invalidEmail = !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val missingPassword = password.isEmpty()
+    Page(stringResource(R.string.app_name), back, actions = {
+        TextButton(onClick = settings) { Text(stringResource(R.string.settings)) }
+    }) { modifier ->
+        ScrollPage(modifier) {
+            Section(stringResource(R.string.sign_in))
+            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().testTag("email"),
+                label = { Text(stringResource(R.string.email)) }, singleLine = true,
+                isError = attempted && invalidEmail,
+                supportingText = { if (attempted && invalidEmail) Text(stringResource(R.string.invalid_email)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+            PasswordField(password, { password = it }, attempted && missingPassword)
+            ErrorText(error)
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("signIn"), onClick = {
+                attempted = true
+                if (!invalidEmail && !missingPassword) signIn(email.trim(), password)
+            }) { Text(stringResource(R.string.sign_in)) }
+            TextButton(onClick = reset) { Text(stringResource(R.string.reset_password)) }
+            TextButton(onClick = signUp) { Text(stringResource(R.string.sign_up)) }
+        }
+    }
+}
+
+@Composable
+private fun PasswordField(password: String, onChange: (String) -> Unit, error: Boolean = false) {
+    OutlinedTextField(password, onChange, Modifier.fillMaxWidth().testTag("password"),
+        label = { Text(stringResource(R.string.password)) }, singleLine = true,
+        isError = error, supportingText = { if (error) Text(stringResource(R.string.empty_password)) },
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SessionsScreen(
+    items: List<SessionItem>,
+    needsSignIn: Boolean,
+    signIn: () -> Unit,
+    newSession: () -> Unit,
+    open: (SessionItem) -> Unit,
+    settings: () -> Unit,
+    online: Boolean,
+    syncError: String?,
+    refreshing: Boolean,
+    refresh: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var newestFirst by rememberSaveable { mutableStateOf(true) }
+    val filtered = remember(items, query, newestFirst) { visibleSessions(items, query, newestFirst) }
+    Page(stringResource(R.string.sessions), actions = {
+        TextButton(onClick = settings) { Text(stringResource(R.string.settings)) }
+    }) { modifier ->
+        PullToRefreshBox(refreshing, refresh, modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!online || syncError != null) {
+                            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text(stringResource(if (online) R.string.sync_problem else R.string.offline),
+                                        style = MaterialTheme.typography.titleSmall)
+                                    if (online) ErrorText(syncError)
+                                }
+                            }
+                        }
+                        if (needsSignIn) {
+                            OutlinedButton(onClick = signIn, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.sign_in_again))
+                            }
+                        }
+                        Button(onClick = newSession, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.new_session))
+                        }
+                        if (items.isNotEmpty() || query.isNotEmpty()) {
+                            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("searchSessions"),
+                                label = { Text(stringResource(R.string.search_tastings)) }, singleLine = true,
+                                trailingIcon = {
+                                    if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text(stringResource(R.string.clear)) }
+                                })
+                            OutlinedButton(onClick = { newestFirst = !newestFirst }) {
+                                Text(stringResource(if (newestFirst) R.string.newest_first else R.string.oldest_first))
+                            }
+                        }
+                        if (online && !needsSignIn) {
+                            TextButton(onClick = refresh, enabled = !refreshing) { Text(stringResource(R.string.sync_now)) }
+                        }
+                    }
+                }
+                if (items.isEmpty()) item { Text(stringResource(R.string.empty_sessions), Modifier.padding(vertical = 24.dp)) }
+                else if (filtered.isEmpty()) item {
+                    Text(stringResource(R.string.no_tastings_found), Modifier.padding(vertical = 24.dp))
+                }
+                items(filtered, key = { it.id }) { item ->
+                    val header = item.content()?.header ?: item.siteVersion()?.header
+                    val fallback = if (item.payload == null) R.string.local_deletion else R.string.untitled
+                    val title = header?.get("nameRU").fieldText().ifBlank { stringResource(fallback) }
+                    ElevatedCard(onClick = { open(item) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            if (item.updatedAt > 0) {
+                                val dateFormat = DateFormat.getDateFormat(LocalContext.current)
+                                Text(dateFormat.format(Date(item.updatedAt)), style = MaterialTheme.typography.bodySmall)
+                            }
+                            SessionBadge(item)
+                            ErrorText(item.error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SessionDetails(
+    session: SessionContent,
+    dictionaries: Dictionaries,
+    locale: String,
+    edit: () -> Unit,
+    delete: () -> Unit,
+    back: () -> Unit,
+    item: SessionItem? = null,
+) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    Page(stringResource(R.string.details), back, actions = {
+        TextButton(onClick = edit, modifier = Modifier.testTag("editSession")) { Text(stringResource(R.string.edit)) }
+    }) { modifier ->
+        ScrollPage(modifier) {
+            Section(session.header["nameRU"].fieldText().ifBlank { stringResource(R.string.untitled) })
+            if (item != null) {
+                SessionBadge(item)
+                ErrorText(item.error)
+            }
+            val header = dictionaries.fields.keys.filterNot { it in setOf("nameRU", "dryAromaDescription", "description") }
+            header.forEach { key ->
+                val value = session.header[key].fieldText()
+                if (value.isNotBlank()) DetailField(headerLabel(key, dictionaries, locale), dictionaries.option(key, value, locale))
+            }
+            val dryNotes = session.header["dryAromaDescription"].fieldText()
+            val dry = session.brewings.firstOrNull { it.brewingCount == 0L }
+            if (dry != null || dryNotes.isNotBlank()) {
+                HorizontalDivider()
+                Section(stringResource(R.string.leaf_section))
+                if (dryNotes.isNotBlank()) Text(dryNotes)
+                dry?.aromas?.forEach { Text(dictionaries.descriptor(it.path(), locale)) }
+            }
+            val overallNotes = session.header["description"].fieldText()
+            if (overallNotes.isNotBlank()) {
+                HorizontalDivider()
+                Section(stringResource(R.string.overall_section))
+                Text(overallNotes)
+            }
+            session.brewings.filter { it.brewingCount != 0L }.sortedBy { it.brewingCount }.forEach { brew ->
+                HorizontalDivider()
+                Section(dictionaries.label("tasting.steep", locale).replace("{n}", brew.brewingCount.toString()))
+                brew.brewingTime?.let { DetailField(stringResource(R.string.brewing_time), it) }
+                brew.brewingRating?.let {
+                    DetailField(stringResource(R.string.brewing_rating), stringResource(R.string.rating_out_of_ten, it.toString()))
+                }
+                brew.description?.let { Text(it) }
+                if (brew.aromas.isNotEmpty()) DetailField(stringResource(R.string.aromas),
+                    brew.aromas.joinToString("\n") { dictionaries.descriptor(it.path(), locale) })
+                if (brew.tastes.isNotEmpty()) DetailField(stringResource(R.string.tastes),
+                    brew.tastes.joinToString("\n") { dictionaries.descriptor(it.path(), locale) })
+            }
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.testTag("deleteSession")) {
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_tasting)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    delete()
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun DetailField(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+internal fun SessionBadge(item: SessionItem) {
+    val palette = MaterialTheme.colorScheme
+    val (label, color, foreground) = when {
+        item.conflict != null -> Triple(R.string.conflict, palette.tertiaryContainer, palette.onTertiaryContainer)
+        item.error != null -> Triple(R.string.error, palette.errorContainer, palette.onErrorContainer)
+        item.queued -> Triple(R.string.waiting, palette.secondaryContainer, palette.onSecondaryContainer)
+        else -> Triple(R.string.synced, palette.primaryContainer, palette.onPrimaryContainer)
+    }
+    Surface(color = color, contentColor = foreground, shape = MaterialTheme.shapes.extraLarge) {
+        Text(stringResource(label), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+internal fun SettingsScreen(
+    selectedLanguage: String,
+    login: LoginView,
+    status: SyncState?,
+    busy: Boolean,
+    error: String?,
+    choose: (String) -> Unit,
+    signOut: () -> Unit,
+    syncNow: () -> Unit,
+    delete: (String) -> Unit,
+    webDeletion: () -> Unit,
+    signInAgain: () -> Unit,
+    back: () -> Unit,
+) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Page(stringResource(R.string.settings), back) { modifier ->
+        ScrollPage(modifier) {
+            Section(stringResource(R.string.language))
+            listOf("" to stringResource(R.string.system_language), "ru" to "Русский", "en" to "English", "zh" to "简体中文")
+                .forEach { (tag, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = tag == selectedLanguage, onClick = { choose(tag) })
+                        TextButton(onClick = { choose(tag) }) { Text(label) }
+                    }
+                }
+            if (login.account != null) {
+                HorizontalDivider()
+                Section(stringResource(R.string.account))
+                Text(login.account.email)
+                if (!login.canSync) {
+                    OutlinedButton(onClick = signInAgain) { Text(stringResource(R.string.sign_in_again)) }
+                }
+                OutlinedButton(enabled = !busy, onClick = signOut) { Text(stringResource(R.string.sign_out)) }
+                HorizontalDivider()
+                Section(stringResource(R.string.sync))
+                val context = LocalContext.current
+                val last = status?.lastSync?.let {
+                    val date = Date(it)
+                    DateFormat.getDateFormat(context).format(date) + " " + DateFormat.getTimeFormat(context).format(date)
+                }
+                Text(if (last == null) stringResource(R.string.never_synced) else stringResource(R.string.last_sync, last))
+                ErrorText(status?.error)
+                Button(enabled = login.canSync, onClick = syncNow) { Text(stringResource(R.string.sync_now)) }
+                HorizontalDivider()
+                OutlinedButton(enabled = !busy && login.canSync, onClick = { confirm = true }) {
+                    Text(stringResource(R.string.delete_account), color = MaterialTheme.colorScheme.error)
+                }
+                ErrorText(error)
+                TextButton(onClick = webDeletion) { Text(stringResource(R.string.deletion_web)) }
+            }
+            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (confirm) {
+        var password by androidx.compose.runtime.remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirm = false },
+            title = { Text(stringResource(R.string.delete_account)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.delete_account_confirmation))
+                    PasswordField(password, { password = it })
+                    ErrorText(error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = password.isNotEmpty() && !busy, onClick = { delete(password) }) {
+                    Text(stringResource(R.string.delete_account))
+                }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+internal fun ConflictScreen(
+    mine: SessionContent?,
+    site: SessionContent?,
+    dictionaries: Dictionaries,
+    locale: String,
+    choose: (Boolean) -> Unit,
+    back: () -> Unit,
+) {
+    Page(stringResource(R.string.conflict), back, actions = {}) { modifier ->
+        Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Comparison(Modifier.weight(1f), stringResource(R.string.my_version), mine, dictionaries, locale)
+                Comparison(Modifier.weight(1f), stringResource(R.string.site_version), site, dictionaries, locale)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { choose(true) }, modifier = Modifier.weight(1f).testTag("keepMine")) {
+                    Text(stringResource(R.string.keep_mine))
+                }
+                OutlinedButton(onClick = { choose(false) }, modifier = Modifier.weight(1f).testTag("keepSite")) {
+                    Text(stringResource(R.string.keep_site))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Comparison(modifier: Modifier, title: String, session: SessionContent?, dictionaries: Dictionaries, locale: String) {
+    ElevatedCard(modifier) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Section(title)
+            if (session == null) Text(stringResource(R.string.deleted_tasting))
+            else {
+                if (session.header.isEmpty() && session.brewings.isEmpty()) Text(stringResource(R.string.untitled))
+                dictionaries.fields.keys.forEach { key ->
+                    val value = session.header[key].fieldText()
+                    if (value.isNotEmpty()) {
+                        Text(headerLabel(key, dictionaries, locale), style = MaterialTheme.typography.labelMedium)
+                        Text(dictionaries.option(key, value, locale))
+                    }
+                }
+                session.brewings.sortedBy { it.brewingCount }.forEach { brew ->
+                    HorizontalDivider()
+                    val label = if (brew.brewingCount == 0L) dictionaries.label("tasting.dryAroma", locale)
+                    else dictionaries.label("tasting.steep", locale).replace("{n}", brew.brewingCount.toString())
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    brew.brewingTime?.let { Text(it) }
+                    brew.brewingRating?.let { Text("$it/10") }
+                    brew.description?.let { Text(it) }
+                    brew.aromas.forEach { Text(dictionaries.descriptor(it.path(), locale)) }
+                    brew.tastes.forEach { Text(dictionaries.descriptor(it.path(), locale)) }
+                }
+            }
+        }
+    }
+}
+

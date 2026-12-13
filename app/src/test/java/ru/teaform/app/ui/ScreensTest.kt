@@ -1,0 +1,187 @@
+package ru.teaform.app.ui
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
+import org.robolectric.Shadows
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import ru.teaform.app.data.SessionContent
+import ru.teaform.app.data.SessionItem
+import ru.teaform.app.data.tea
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "en-w480dp-h800dp")
+/** Exercises the main form and account actions through Compose semantics. */
+class ScreensTest {
+    private val compose = createComposeRule()
+    private val activity = TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val context = ApplicationProvider.getApplicationContext<Context>()
+                Shadows.shadowOf(context.packageManager)
+                    .addActivityIfNotPresent(ComponentName(context, ComponentActivity::class.java))
+                base.evaluate()
+            }
+        }
+    }
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(activity).around(compose)
+    private val dictionary by lazy { Dictionaries.load(ApplicationProvider.getApplicationContext<Context>()) }
+
+    @Test(timeout = 40_000) fun `Sign in cannot submit an invalid email`() {
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}) } }
+        compose.onNodeWithTag("signIn").performClick()
+        compose.onNodeWithText("Enter a valid email address").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `Sign in cannot submit an empty password`() {
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}) } }
+        compose.onNodeWithTag("email").performTextInput("taster@example.com")
+        compose.onNodeWithTag("signIn").performClick()
+        compose.onNodeWithText("Enter your password").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `A taster can sign in with valid input`() {
+        var submitted: Pair<String, String>? = null
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { email, password -> submitted = email to password }, {}, {}, {}) } }
+        compose.onNodeWithTag("email").performTextInput("taster@example.com")
+        compose.onNodeWithTag("password").performTextInput("TeaTest1!")
+        compose.onNodeWithTag("signIn").performClick()
+        assertEquals("taster@example.com" to "TeaTest1!", submitted)
+    }
+
+    @Test(timeout = 40_000) fun `A tasting name reaches the offline save action`() {
+        var saved: SessionContent? = null
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }
+        compose.onNodeWithTag("nameRU").performTextInput("Mountain oolong")
+        compose.onNodeWithTag("saveSession").performClick()
+        assertEquals(tea("Mountain oolong"), saved)
+    }
+
+    @Test(timeout = 40_000) fun `A new weight cannot exceed the site's entry limit`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("weight").performScrollTo().performTextInput("51")
+        compose.onNodeWithTag("saveSession").performClick()
+        compose.onAllNodesWithText("Check the value for Weight (g)").assertCountEquals(2)
+    }
+
+    @Test(timeout = 40_000) fun `A brewing saves a descriptor using the site's stored value`() {
+        var saved: SessionContent? = null
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }
+        compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
+        compose.onNodeWithTag("addAroma").performClick()
+        compose.onNodeWithTag("descriptor-0").performClick()
+        compose.onNodeWithTag("descriptor-0").performClick()
+        compose.onNodeWithTag("useDescriptor").performScrollTo().performClick()
+        compose.onNodeWithTag("saveBrewing").performClick()
+        compose.onNodeWithTag("saveSession").performClick()
+        val root = dictionary.aromas.first()
+        assertEquals(root.category to root.subcategories.first().name, saved?.brewings?.single()?.aromas?.single()?.let {
+            it.aromaStage1 to it.aromaStage2
+        })
+    }
+
+    @Test(timeout = 40_000) fun `The waiting badge is visible on a queued session`() {
+        compose.setContent { MaterialTheme { SessionBadge(SessionItem("id", null, true, null, null)) } }
+        compose.onNodeWithText("Waiting").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `The synced badge is visible after upload`() {
+        compose.setContent { MaterialTheme { SessionBadge(SessionItem("id", null, false, null, null)) } }
+        compose.onNodeWithText("Synced").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `The conflict badge has priority over waiting`() {
+        compose.setContent { MaterialTheme { SessionBadge(SessionItem("id", null, true, "null", null)) } }
+        compose.onNodeWithText("Conflict").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `The error badge is visible for a rejected operation`() {
+        compose.setContent { MaterialTheme { SessionBadge(SessionItem("id", null, true, null, "Rejected")) } }
+        compose.onNodeWithText("Error").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `A taster can keep the site's version from the conflict screen`() {
+        var choice: Boolean? = null
+        compose.setContent {
+            MaterialTheme { ConflictScreen(tea("Mine"), tea("Site"), dictionary, "en", { choice = it }, {}) }
+        }
+        compose.onNodeWithTag("keepSite").performClick()
+        assertEquals(false, choice)
+    }
+
+    @Test(timeout = 40_000) fun `A taster can keep their version from the conflict screen`() {
+        var choice: Boolean? = null
+        compose.setContent {
+            MaterialTheme { ConflictScreen(tea("Mine"), null, dictionary, "en", { choice = it }, {}) }
+        }
+        compose.onNodeWithTag("keepMine").performClick()
+        assertEquals(true, choice)
+    }
+
+    @Test(timeout = 40_000) fun `Leaving a changed brewing asks before discarding it`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
+        compose.onNodeWithTag("brewingTime").performTextInput("0:0:15")
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Discard your changes?").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `System back closes the descriptor picker before leaving the brewing`() {
+        lateinit var back: OnBackPressedDispatcher
+        compose.setContent {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) }
+        }
+        compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
+        compose.onNodeWithTag("addAroma").performClick()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithTag("saveBrewing").assertIsEnabled()
+    }
+
+    @Test(timeout = 40_000) fun `Applying a manual brewing rating suggests the session average`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
+        compose.onNodeWithTag("saveBrewing").performClick()
+        compose.onNodeWithText("Average from brewings: 7").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `A saved tasting opens in a read only view`() {
+        compose.setContent {
+            MaterialTheme { SessionDetails(tea("Mountain oolong"), dictionary, "en", {}, {}, {}) }
+        }
+        compose.onNodeWithText("Mountain oolong").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `Deleting a tasting from its details requires confirmation`() {
+        compose.setContent {
+            MaterialTheme { SessionDetails(tea("Mountain oolong"), dictionary, "en", {}, {}, {}) }
+        }
+        compose.onNodeWithTag("deleteSession").performScrollTo().performClick()
+        compose.onNodeWithText("Delete this tasting?").assertIsDisplayed()
+    }
+}
+

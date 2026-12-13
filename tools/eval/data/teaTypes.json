@@ -1,0 +1,86 @@
+{
+  "labels": [
+    "Зелёный чай (绿茶 - Lǜ chá)",
+    "Белый чай (白茶 - Bái chá)",
+    "Жёлтый чай (黄茶 - Huáng chá)",
+    "Улун (乌龙茶 - Wūlóng chá)",
+    "Красный чай (红茶 - Hóng chá)",
+    "Чёрный чай (黑茶 - Hēi chá)",
+    "Пуэр (普洱茶 - Pǔěr chá)",
+    "Травяной чай (草药茶 - Cǎoyào chá)",
+    "Фруктовый чай (水果茶 - Shuǐguǒ chá)",
+    "Мате (马黛茶 - Mǎdài chá)"
+  ],
+  "slugs": [
+    {
+      "slug": "zelenyy-chay",
+      "label": "Зелёный чай (绿茶 - Lǜ chá)",
+      "ru": "Зелёный чай",
+      "en": "Green tea",
+      "zh": "绿茶"
+    },
+    {
+      "slug": "belyy-chay",
+      "label": "Белый чай (白茶 - Bái chá)",
+      "ru": "Белый чай",
+      "en": "White tea",
+      "zh": "白茶"
+    },
+    {
+      "slug": "zheltyy-chay",
+      "label": "Жёлтый чай (黄茶 - Huáng chá)",
+      "ru": "Жёлтый чай",
+      "en": "Yellow tea",
+      "zh": "黄茶"
+    },
+    {
+      "slug": "ulun",
+      "label": "Улун (乌龙茶 - Wūlóng chá)",
+      "ru": "Улун",
+      "en": "Oolong",
+      "zh": "乌龙茶"
+    },
+    {
+      "slug": "krasnyy-chay",
+      "label": "Красный чай (红茶 - Hóng chá)",
+      "ru": "Красный чай",
+      "en": "Red tea",
+      "zh": "红茶"
+    },
+    {
+      "slug": "chernyy-chay",
+      "label": "Чёрный чай (黑茶 - Hēi chá)",
+      "ru": "Чёрный чай",
+      "en": "Dark tea",
+      "zh": "黑茶"
+    },
+    {
+      "slug": "puer",
+      "label": "Пуэр (普洱茶 - Pǔěr chá)",
+      "ru": "Пуэр",
+      "en": "Pu-erh",
+      "zh": "普洱茶"
+    },
+    {
+      "slug": "travyanoy-chay",
+      "label": "Травяной чай (草药茶 - Cǎoyào chá)",
+      "ru": "Травяной чай",
+      "en": "Herbal tea",
+      "zh": "草药茶"
+    },
+    {
+      "slug": "fruktovyy-chay",
+      "label": "Фруктовый чай (水果茶 - Shuǐguǒ chá)",
+      "ru": "Фруктовый чай",
+      "en": "Fruit tea",
+      "zh": "水果茶"
+    },
+    {
+      "slug": "mate",
+      "label": "Мате (马黛茶 - Mǎdài chá)",
+      "ru": "Мате",
+      "en": "Maté",
+      "zh": "马黛茶"
+    }
+  ]
+}

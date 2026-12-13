@@ -1,0 +1,64 @@
+{
+  "llamaCpp": "b8225",
+  "sherpaOnnx": "1.13.2",
+  "files": [
+    {
+      "path": "asr/model.int8.onnx",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
+      "size": 242080937,
+      "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462",
+      "license": "MIT",
+      "licenseUrl": "https://huggingface.co/ai-sage/GigaAM-v4/blob/180301a192bb45bc2b2ca122e0d4aab24ffe7a96/LICENSE"
+    },
+    {
+      "path": "asr/tokens.txt",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
+      "size": 843,
+      "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e",
+      "license": "MIT",
+      "licenseUrl": "https://huggingface.co/ai-sage/GigaAM-v4/blob/180301a192bb45bc2b2ca122e0d4aab24ffe7a96/LICENSE"
+    },
+    {
+      "path": "vad/silero_vad.onnx",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "size": 643854,
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/snakers4/silero-vad/blob/master/LICENSE"
+    },
+    {
+      "path": "llm/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "id": "qwen3-4b-instruct-2507",
+      "url": "https://huggingface.co/bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF/resolve/ae44f08e1392f39c0e474af10c3ff8355c8b6688/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "size": 2497280736,
+      "sha256": "2fde00ce69dd4899c70d020845e2638353015bba0fdf161b3eb965f2bca4464e",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/LICENSE"
+    },
+    {
+      "path": "llm/Qwen3-1.7B-Q4_K_M.gguf",
+      "id": "qwen3-1.7b",
+      "url": "https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/dcb19155b962dbb6389f4691a982043a8e651022/Qwen_Qwen3-1.7B-Q4_K_M.gguf",
+      "size": 1282439584,
+      "sha256": "72c5c3cb38fa32d5256e2fe30d03e7a64c6c79e668ad84057e3bd66e250b24fb",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Qwen/Qwen3-1.7B/blob/main/LICENSE"
+    },
+    {
+      "path": "downloads/vits-piper-ru_RU-dmitri-medium.tar.bz2",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-dmitri-medium.tar.bz2",
+      "size": 67188551,
+      "sha256": "c86d0803737de13d441923ff3b3f309482fab8d7af3ec85949942809eb9a3660",
+      "license": "MIT (voice collection); CC0 training dataset",
+      "licenseUrl": "https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/dmitri/medium/MODEL_CARD"
+    },
+    {
+      "path": "downloads/llama-b8225-bin-win-vulkan-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b8225/llama-b8225-bin-win-vulkan-x64.zip",
+      "size": 48524695,
+      "sha256": "8555aa94f075f56697a0610b9b6465984aac80f0a666973e399458807f626a6c",
+      "license": "MIT (llama.cpp)",
+      "licenseUrl": "https://github.com/ggml-org/llama.cpp/blob/b8225/LICENSE"
+    }
+  ]
+}
