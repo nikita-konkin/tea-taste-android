@@ -33,6 +33,8 @@ data class RemoteSession(
     val deleted: Boolean = false,
     val header: JsonObject = JsonObject(emptyMap()),
     val brewings: List<Brewing> = emptyList(),
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
 ) {
     fun content() = if (deleted) null else SessionContent(header, brewings)
 }

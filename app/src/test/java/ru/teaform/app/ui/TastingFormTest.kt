@@ -57,9 +57,10 @@ class TastingFormTest {
 
     @Test fun `Session search ignores case and sorts matching dates oldest first`() {
         val rows = listOf(
-            SessionItem("new", encodeContent(tea("Oolong")), false, null, null, updatedAt = 45),
-            SessionItem("other", encodeContent(tea("Black tea")), false, null, null, updatedAt = 10),
-            SessionItem("old", encodeContent(tea("Mountain oolong")), false, null, null, updatedAt = 30),
+            SessionItem("new", encodeContent(tea("Oolong")), false, null, null, localCreatedAt = 45),
+            SessionItem("other", encodeContent(tea("Black tea")), false, null, null, localCreatedAt = 10),
+            SessionItem("old", encodeContent(tea("Mountain oolong")), false, null, null, localCreatedAt = 60,
+                serverCreatedAt = 30),
         )
         assertEquals(listOf("old", "new"), visibleSessions(rows, "OOLONG", newestFirst = false).map { it.id })
     }

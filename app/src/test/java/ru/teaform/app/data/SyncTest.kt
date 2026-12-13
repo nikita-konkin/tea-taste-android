@@ -15,7 +15,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import ru.teaform.app.ui.visibleSessions
 import java.io.IOException
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -38,6 +40,27 @@ class SyncTest {
         withTimeout(5_000) {
             store.save(owner, id, tea("Jasmine"))
             assertEquals(tea("Jasmine"), store.next(owner)?.let { format.decodeFromString<PutBody>(it.body).session })
+        }
+    }
+
+    @Test fun `The tasting list follows creation dates across bootstrap and changes`() = runBlocking {
+        withTimeout(5_000) {
+            val bootstrap = format.decodeFromString<Bootstrap>("""
+                {"cursor":"first","sessions":[{"sessionId":"newer","seq":1,"revision":1,
+                  "createdAt":"2020-06-02T00:00:00.000Z","updatedAt":"2020-06-02T00:00:00.000Z"}]}
+            """.trimIndent())
+            val changes = format.decodeFromString<Changes>("""
+                {"cursor":"next","changes":[{"sessionId":"older","seq":2,"revision":1,
+                  "createdAt":"2020-06-01T00:00:00.000Z","updatedAt":"2020-06-03T00:00:00.000Z"}]}
+            """.trimIndent())
+            store.applyBootstrap(owner, bootstrap.cursor, bootstrap.sessions)
+            store.applyChanges(owner, changes)
+            store.save(owner, id, tea("Offline"))
+            val items = visibleSessions(store.sessions(owner).first(), "", newestFirst = true)
+            assertEquals(
+                listOf(listOf(id, "newer", "older"), Instant.parse("2020-06-03T00:00:00.000Z").toEpochMilli()),
+                listOf(items.map { it.id }, store.row(owner, "older")?.serverUpdatedAt),
+            )
         }
     }
 

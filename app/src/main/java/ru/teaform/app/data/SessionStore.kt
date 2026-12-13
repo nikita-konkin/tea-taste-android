@@ -1,6 +1,9 @@
 package ru.teaform.app.data
 
 import androidx.room.withTransaction
+import kotlinx.serialization.SerializationException
+import java.time.Instant
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 class SessionStore(private val db: TeaDatabase) {
@@ -13,7 +16,8 @@ class SessionStore(private val db: TeaDatabase) {
     suspend fun save(owner: String, id: String, content: SessionContent?, editing: SessionRow? = null) = db.withTransaction {
         val saved = dao.session(owner, id)
         val prior = dao.operation(owner, id)
-        val current = saved ?: SessionRow(owner, id, null)
+        val now = System.currentTimeMillis()
+        val current = saved ?: SessionRow(owner, id, null, localCreatedAt = now)
         val next = (prior ?: OutboxRow(owner, id, generation = 0)).let {
             it.copy(generation = it.generation + 1, error = null)
         }
@@ -21,12 +25,14 @@ class SessionStore(private val db: TeaDatabase) {
             (saved?.revision != editing.revision || saved.payload != editing.payload)
         val payload = content?.let(::encodeContent)
         if (changedOnSite && content == null && saved?.payload == null) return@withTransaction
-        dao.put(current.copy(payload = payload, updatedAt = System.currentTimeMillis()))
+        dao.put(current.copy(payload = payload, updatedAt = now))
         if (changedOnSite) {
             val site = saved?.let {
                 val siteContent = it.content()
                 RemoteSession(id, it.sequence, it.revision, siteContent == null,
-                    siteContent?.header ?: SessionContent().header, siteContent?.brewings.orEmpty())
+                    siteContent?.header ?: SessionContent().header, siteContent?.brewings.orEmpty(),
+                    it.serverCreatedAt?.let { time -> Instant.ofEpochMilli(time).toString() },
+                    it.serverUpdatedAt?.let { time -> Instant.ofEpochMilli(time).toString() })
             }
             dao.put(next.copy(conflict = format.encodeToString(site), conflictRevision = site?.revision ?: 0))
         } else {
@@ -65,6 +71,7 @@ class SessionStore(private val db: TeaDatabase) {
                 if (session.payload == null && result.current?.deleted != false) {
                     retainSite(owner, pending.id, result.current)
                 } else {
+                    if (result.current?.deleted == false) dao.put(session.withServerDates(result.current))
                     dao.put(edit.copy(
                         body = null, frozenGeneration = null,
                         conflict = format.encodeToString(result.current), conflictRevision = result.revision,
@@ -122,9 +129,14 @@ class SessionStore(private val db: TeaDatabase) {
         val pending = dao.operation(owner, id)
         if (pending == null) {
             if (bootstrap || old == null || remote.revision >= old.revision) retainSite(owner, id, remote)
-        } else if (pending.conflict != null && (bootstrap || remote.revision >= pending.conflictRevision)) {
-            if (remote.deleted && old?.payload == null) retainSite(owner, id, remote)
-            else dao.put(pending.copy(conflict = format.encodeToString(remote), conflictRevision = remote.revision))
+        } else {
+            if (old != null && !remote.deleted && (bootstrap || remote.revision >= maxOf(old.revision, pending.conflictRevision))) {
+                dao.put(old.withServerDates(remote))
+            }
+            if (pending.conflict != null && (bootstrap || remote.revision >= pending.conflictRevision)) {
+                if (remote.deleted && old?.payload == null) retainSite(owner, id, remote)
+                else dao.put(pending.copy(conflict = format.encodeToString(remote), conflictRevision = remote.revision))
+            }
         }
     }
 
@@ -133,9 +145,21 @@ class SessionStore(private val db: TeaDatabase) {
         if (site == null) dao.remove(owner, id)
         else {
             val old = dao.session(owner, id)
-            dao.put(SessionRow(owner, id, site.content()?.let(::encodeContent), site.revision,
-                old?.updatedAt ?: 0, site.seq))
+            val row = old ?: SessionRow(owner, id, null, updatedAt = 0)
+            dao.put(row.copy(payload = site.content()?.let(::encodeContent), revision = site.revision, sequence = site.seq)
+                .withServerDates(site))
         }
+    }
+
+    private fun SessionRow.withServerDates(site: RemoteSession) = copy(
+        serverCreatedAt = site.createdAt?.let(::parseTimestamp),
+        serverUpdatedAt = site.updatedAt?.let(::parseTimestamp),
+    )
+
+    private fun parseTimestamp(value: String): Long = try {
+        Instant.parse(value).toEpochMilli()
+    } catch (error: DateTimeParseException) {
+        throw SerializationException("Invalid sync timestamp", error)
     }
 
     suspend fun report(owner: String, error: String?) = db.withTransaction {

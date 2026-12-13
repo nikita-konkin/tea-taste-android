@@ -1,12 +1,16 @@
 package ru.teaform.app.data
 
+import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
@@ -19,6 +23,9 @@ data class SessionRow(
     val revision: Long = 0,
     val updatedAt: Long = System.currentTimeMillis(),
     val sequence: Long = 0,
+    val localCreatedAt: Long? = null,
+    val serverCreatedAt: Long? = null,
+    val serverUpdatedAt: Long? = null,
 ) {
     fun content() = payload?.let { format.decodeFromString<SessionContent>(it) }
 }
@@ -53,9 +60,12 @@ data class SessionItem(
     val queued: Boolean,
     val conflict: String?,
     val error: String?,
-    val updatedAt: Long = 0,
+    val localCreatedAt: Long? = null,
     val sequence: Long = 0,
+    val serverCreatedAt: Long? = null,
 ) {
+    val createdAt get() = serverCreatedAt ?: localCreatedAt
+
     fun content() = payload?.let { format.decodeFromString<SessionContent>(it) }
     fun siteVersion() = conflict?.let { format.decodeFromString<RemoteSession?>(it) }?.content()
 }
@@ -63,7 +73,8 @@ data class SessionItem(
 @Dao
 interface TeaDao {
     @Query("""
-        SELECT s.id, s.payload, o.id IS NOT NULL AS queued, o.conflict, o.error, s.updatedAt, s.sequence
+        SELECT s.id, s.payload, o.id IS NOT NULL AS queued, o.conflict, o.error,
+            s.localCreatedAt, s.sequence, s.serverCreatedAt
         FROM sessions s LEFT JOIN outbox o ON s.owner = o.owner AND s.id = o.id
         WHERE s.owner = :owner AND (s.payload IS NOT NULL OR o.id IS NOT NULL)
         ORDER BY (o.id IS NOT NULL) DESC,
@@ -112,7 +123,22 @@ interface TeaDao {
     suspend fun eraseState(owner: String)
 }
 
-@Database(entities = [SessionRow::class, OutboxRow::class, SyncState::class], version = 1, exportSchema = true)
+@Database(entities = [SessionRow::class, OutboxRow::class, SyncState::class], version = 2, exportSchema = true)
 abstract class TeaDatabase : RoomDatabase() {
     abstract fun tea(): TeaDao
+
+    companion object {
+        private val migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sessions ADD COLUMN localCreatedAt INTEGER")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN serverCreatedAt INTEGER")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN serverUpdatedAt INTEGER")
+                db.execSQL("UPDATE sessions SET localCreatedAt = updatedAt WHERE revision = 0 AND updatedAt > 0")
+                db.execSQL("UPDATE sync_state SET cursor = NULL")
+            }
+        }
+
+        fun open(context: Context, name: String = "teaform.db"): TeaDatabase =
+            Room.databaseBuilder(context, TeaDatabase::class.java, name).addMigrations(migration).build()
+    }
 }

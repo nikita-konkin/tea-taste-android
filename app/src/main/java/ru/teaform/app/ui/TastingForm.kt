@@ -43,7 +43,7 @@ internal fun frequentPaths(brewings: List<Brewing>, aromas: Boolean, limit: Int 
         .take(limit).map { it.key }
 
 internal fun visibleSessions(items: List<SessionItem>, query: String, newestFirst: Boolean): List<SessionItem> {
-    val order = compareBy<SessionItem> { it.updatedAt }.thenBy { it.sequence }
+    val order = compareBy<SessionItem> { it.createdAt }.thenBy { it.sequence }
     val term = query.trim()
     return items.filter {
         if (term.isEmpty()) true
@@ -53,7 +53,7 @@ internal fun visibleSessions(items: List<SessionItem>, query: String, newestFirs
                 header?.get(key).fieldText().contains(term, ignoreCase = true)
             }
         }
-    }.sortedWith(compareBy<SessionItem> { it.updatedAt == 0L }.then(if (newestFirst) order.reversed() else order))
+    }.sortedWith(compareBy<SessionItem> { it.createdAt == null }.then(if (newestFirst) order.reversed() else order))
 }
 
 internal fun fitsSyncRequest(content: SessionContent): Boolean {

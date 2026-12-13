@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
 import androidx.core.content.edit
-import androidx.room.Room
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -55,7 +54,7 @@ class TeaApplication : Application() {
 /** Owns the database, account, dictionaries, and background work for the app. */
 class AppGraph(context: Context) {
     val language = AppLanguage(context)
-    private val db = Room.databaseBuilder(context, TeaDatabase::class.java, "teaform.db").build()
+    private val db = TeaDatabase.open(context)
     val store = SessionStore(db)
     private val http = OkHttpClient.Builder()
         .callTimeout(25, TimeUnit.SECONDS)

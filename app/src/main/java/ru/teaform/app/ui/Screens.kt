@@ -213,9 +213,9 @@ internal fun SessionsScreen(
                     ElevatedCard(onClick = { open(item) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(title, style = MaterialTheme.typography.titleMedium)
-                            if (item.updatedAt > 0) {
+                            item.createdAt?.let { createdAt ->
                                 val dateFormat = DateFormat.getDateFormat(LocalContext.current)
-                                Text(dateFormat.format(Date(item.updatedAt)), style = MaterialTheme.typography.bodySmall)
+                                Text(dateFormat.format(Date(createdAt)), style = MaterialTheme.typography.bodySmall)
                             }
                             SessionBadge(item)
                             ErrorText(item.error)

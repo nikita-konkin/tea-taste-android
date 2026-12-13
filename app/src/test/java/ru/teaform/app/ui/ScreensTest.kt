@@ -2,6 +2,7 @@ package ru.teaform.app.ui
 
 import android.content.ComponentName
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -30,7 +31,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
+import ru.teaform.app.data.encodeContent
 import ru.teaform.app.data.tea
+import java.time.Instant
+import java.util.Date
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -112,6 +116,20 @@ class ScreensTest {
     @Test(timeout = 40_000) fun `The synced badge is visible after upload`() {
         compose.setContent { MaterialTheme { SessionBadge(SessionItem("id", null, false, null, null)) } }
         compose.onNodeWithText("Synced").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `The tasting list shows the server creation date`() {
+        val timestamp = Instant.parse("2020-06-02T12:00:00Z").toEpochMilli()
+        val item = SessionItem("id", encodeContent(tea("Oolong")), false, null, null,
+            localCreatedAt = 1, serverCreatedAt = timestamp)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val date = DateFormat.getDateFormat(context).format(Date(timestamp))
+        compose.setContent {
+            MaterialTheme {
+                SessionsScreen(listOf(item), false, {}, {}, {}, {}, true, null, false, {})
+            }
+        }
+        compose.onNodeWithText(date).assertIsDisplayed()
     }
 
     @Test(timeout = 40_000) fun `The conflict badge has priority over waiting`() {
