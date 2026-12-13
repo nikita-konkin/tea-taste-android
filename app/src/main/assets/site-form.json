@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "29ec4e1056b8e08dedab3a463e4e3da927f6af35",
+  "sourceCommit": "5244de7457887033e9a095cb523ece59b7402cd5",
   "teaTypes": [
     {
       "slug": "zelenyy-chay",
@@ -70,6 +70,13 @@
       "ru": "Мате",
       "en": "Maté",
       "zh": "马黛茶"
+    },
+    {
+      "slug": "rooibos",
+      "label": "Ройбуш (路易波士茶 - Lùyì bōshì chá)",
+      "ru": "Ройбуш",
+      "en": "Rooibos",
+      "zh": "路易波士茶"
     }
   ],
   "options": {

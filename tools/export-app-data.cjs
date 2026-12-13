@@ -3,13 +3,17 @@ const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const repo = process.argv[2] || path.join(__dirname, '../../tea-taste-api');
-const check = process.argv.includes('--check');
+const args = process.argv.slice(2);
+const repo = args.find(arg => !arg.startsWith('--')) || path.join(__dirname, '../../tea-taste-api');
+const check = args.includes('--check');
 const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
-const commit = git('rev-parse', 'main').trim();
+const out = path.join(__dirname, '../app/src/main/assets/site-form.json');
+const bundled = check ? readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : null;
+const ref = args.find(arg => arg.startsWith('--ref='))?.slice('--ref='.length)
+  || (check ? JSON.parse(bundled).sourceCommit : 'main');
+const commit = git('rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim();
 const atCommit = file => git('show', commit + ':' + file);
 const source = name => atCommit('utils/' + name);
-const out = path.join(__dirname, '../app/src/main/assets/site-form.json');
 const exportsByName = {};
 const dependencies = new Set(['teaTypes', 'options', 'locale', 'messages']);
 function load(name, extra = '') {
@@ -108,11 +112,11 @@ const bundling = {
 };
 const json = JSON.stringify(bundling, null, 2) + '\n';
 if (check) {
-  if (readFileSync(out, 'utf8') !== json) {
-    throw Error('Bundled site-form.json is stale. Run node tools/export-app-data.cjs.');
+  if (bundled !== json) {
+    throw Error('Bundled site-form.json differs from API commit ' + commit);
   }
 } else {
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, json);
 }
-console.log('TeaForm dictionaries checked against API main at ' + commit);
+console.log('TeaForm dictionaries ' + (check ? 'verified against' : 'generated from') + ' API commit ' + commit);
