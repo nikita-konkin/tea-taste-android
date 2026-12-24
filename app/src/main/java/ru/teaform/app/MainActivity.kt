@@ -153,7 +153,7 @@ private fun Navigation(graph: AppGraph, login: LoginView, chooseLanguage: (Strin
                     graph.sync.now()
                     if (signedIn.id == owner) back()
                 }
-            }, { link("sign-up") }, { link("reset-password") }, { open("settings") }, back.takeIf { owner != null })
+            }, { link("sign-up") }, { link("reset-password") }, { open("settings") }, { link("privacy") }, back.takeIf { owner != null })
         }
         composable("settings") {
             val status = if (owner == null) null else {
@@ -163,7 +163,7 @@ private fun Navigation(graph: AppGraph, login: LoginView, chooseLanguage: (Strin
             SettingsScreen(graph.language.selected(), login, status, busy, error, chooseLanguage,
                 { request { graph.accounts.signOut() } }, graph.sync::now,
                 { password -> request { graph.accounts.delete(password) } }, { link("account/delete") },
-                { open("signIn") }, back)
+                { open("signIn") }, back, { link("privacy") })
         }
         if (owner != null) {
             composable("sessions") {
