@@ -29,6 +29,7 @@ import org.robolectric.Shadows
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import ru.teaform.app.data.LoginView
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.encodeContent
@@ -56,13 +57,13 @@ class ScreensTest {
     private val dictionary by lazy { Dictionaries.load(ApplicationProvider.getApplicationContext<Context>()) }
 
     @Test(timeout = 40_000) fun `Sign in cannot submit an invalid email`() {
-        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}) } }
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}, {}) } }
         compose.onNodeWithTag("signIn").performClick()
         compose.onNodeWithText("Enter a valid email address").assertIsDisplayed()
     }
 
     @Test(timeout = 40_000) fun `Sign in cannot submit an empty password`() {
-        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}) } }
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}, {}) } }
         compose.onNodeWithTag("email").performTextInput("taster@example.com")
         compose.onNodeWithTag("signIn").performClick()
         compose.onNodeWithText("Enter your password").assertIsDisplayed()
@@ -70,11 +71,29 @@ class ScreensTest {
 
     @Test(timeout = 40_000) fun `A taster can sign in with valid input`() {
         var submitted: Pair<String, String>? = null
-        compose.setContent { MaterialTheme { SignInScreen(false, null, { email, password -> submitted = email to password }, {}, {}, {}) } }
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { email, password -> submitted = email to password }, {}, {}, {}, {}) } }
         compose.onNodeWithTag("email").performTextInput("taster@example.com")
         compose.onNodeWithTag("password").performTextInput("TeaTest1!")
         compose.onNodeWithTag("signIn").performClick()
         assertEquals("taster@example.com" to "TeaTest1!", submitted)
+    }
+
+    @Test(timeout = 40_000) fun `Sign in opens the privacy policy`() {
+        var opened = false
+        compose.setContent { MaterialTheme { SignInScreen(false, null, { _, _ -> }, {}, {}, {}, { opened = true }) } }
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        assertEquals(true, opened)
+    }
+
+    @Test(timeout = 40_000) fun `Settings opens the privacy policy when signed out`() {
+        var opened = false
+        compose.setContent {
+            MaterialTheme {
+                SettingsScreen("", LoginView(null, false), null, false, null, {}, {}, {}, {}, {}, {}, {}, { opened = true })
+            }
+        }
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        assertEquals(true, opened)
     }
 
     @Test(timeout = 40_000) fun `A tasting name reaches the offline save action`() {

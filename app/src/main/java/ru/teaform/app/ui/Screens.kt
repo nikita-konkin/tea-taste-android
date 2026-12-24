@@ -108,6 +108,7 @@ internal fun SignInScreen(
     signUp: () -> Unit,
     reset: () -> Unit,
     settings: () -> Unit,
+    privacy: () -> Unit,
     back: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -133,6 +134,7 @@ internal fun SignInScreen(
             }) { Text(stringResource(R.string.sign_in)) }
             TextButton(onClick = reset) { Text(stringResource(R.string.reset_password)) }
             TextButton(onClick = signUp) { Text(stringResource(R.string.sign_up)) }
+            TextButton(onClick = privacy) { Text(stringResource(R.string.privacy_policy)) }
         }
     }
 }
@@ -336,6 +338,7 @@ internal fun SettingsScreen(
     webDeletion: () -> Unit,
     signInAgain: () -> Unit,
     back: () -> Unit,
+    privacy: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(R.string.settings), back) { modifier ->
@@ -373,6 +376,7 @@ internal fun SettingsScreen(
                 ErrorText(error)
                 TextButton(onClick = webDeletion) { Text(stringResource(R.string.deletion_web)) }
             }
+            TextButton(onClick = privacy) { Text(stringResource(R.string.privacy_policy)) }
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
         }
     }
