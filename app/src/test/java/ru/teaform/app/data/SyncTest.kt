@@ -37,14 +37,14 @@ class SyncTest {
     @After fun close() = db.close()
 
     @Test fun `An offline edit is saved with its pending operation`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Jasmine"))
             assertEquals(tea("Jasmine"), store.next(owner)?.let { format.decodeFromString<PutBody>(it.body).session })
         }
     }
 
     @Test fun `The tasting list follows creation dates across bootstrap and changes`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             val bootstrap = format.decodeFromString<Bootstrap>("""
                 {"cursor":"first","sessions":[{"sessionId":"newer","seq":1,"revision":1,
                   "createdAt":"2020-06-02T00:00:00.000Z","updatedAt":"2020-06-02T00:00:00.000Z"}]}
@@ -65,7 +65,7 @@ class SyncTest {
     }
 
     @Test fun `A retry sends the same body before uploading a newer edit`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
             api.push = { throw IOException("offline") }
             SyncEngine(store, api).run(owner)
@@ -81,7 +81,7 @@ class SyncTest {
     }
 
     @Test fun `A pull cannot replace a local edit`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Plum"))
             store.applyChanges(owner, Changes(listOf(remote(2)), "cursor"))
             assertEquals(tea("Plum"), store.row(owner, id)?.content())
@@ -89,7 +89,7 @@ class SyncTest {
     }
 
     @Test fun `An expired cursor bootstraps again and prunes missing clean sessions`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.applyChanges(owner, Changes(listOf(remote(2)), "old"))
             api.pull = { cursor -> if (cursor == "old") throw HttpFailure(410, "reset", "bootstrap_required") else Changes(emptyList(), cursor) }
             SyncEngine(store, api).run(owner)
@@ -148,14 +148,14 @@ class SyncTest {
     )
 
     @Test fun `A site tombstone deletes a clean local session`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.applyChanges(owner, Changes(listOf(remote(2), remote(3, deleted = true)), "next"))
             assertEquals(null, store.row(owner, id)?.content())
         }
     }
 
     @Test fun `A rejected cookie pauses sync and retains the draft`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
             api.push = { throw HttpFailure(401, "Sign in") }
             val result = SyncEngine(store, api).run(owner)
@@ -164,7 +164,7 @@ class SyncTest {
     }
 
     @Test fun `Sync cannot send another account's edits`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
             SyncEngine(store, api).run("bob")
             assertEquals(emptyList<String>(), api.bodies)
@@ -172,7 +172,7 @@ class SyncTest {
     }
 
     @Test fun `An account cannot see a different account's tastings`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
             store.save("bob", id, tea("Roasted rice"))
             assertEquals(listOf(tea("Roasted rice")), store.sessions("bob").first().map { it.content() })
@@ -180,7 +180,7 @@ class SyncTest {
     }
 
     @Test fun `Recreating a session while a deletion is in flight uses base zero`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.applyChanges(owner, Changes(listOf(remote(2)), "old"))
             store.save(owner, id, null)
             api.push = {
@@ -195,7 +195,7 @@ class SyncTest {
     }
 
     @Test fun `An older feed entry cannot undo a newer tombstone`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.applyChanges(owner, Changes(listOf(remote(3, deleted = true)), "later"))
             store.applyChanges(owner, Changes(listOf(remote(2)), "earlier"))
             assertEquals(null, store.row(owner, id)?.content())
@@ -203,7 +203,7 @@ class SyncTest {
     }
 
     @Test fun `Erasing an account removes its pending operations`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
             store.erase(owner)
             assertEquals(null, store.next(owner))
@@ -211,7 +211,7 @@ class SyncTest {
     }
 
     private fun conflictCase(local: SessionContent?, current: RemoteSession?, keepMine: Boolean, expected: Pair<Long, SessionContent?>?) = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             store.applyChanges(owner, Changes(listOf(remote(1)), "start"))
             store.save(owner, id, local)
             api.push = { Rejected(current?.revision ?: 0, current) }

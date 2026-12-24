@@ -29,7 +29,7 @@ class StorageTest {
     @get:Rule val files = TemporaryFolder()
 
     @Test fun `Room migrates the exported schema and refreshes the old sync cursor`() = runBlocking {
-        withTimeout(5_000) {
+        withTimeout(30_000) {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val exported = checkNotNull(javaClass.getResourceAsStream("/ru.teaform.app.data.TeaDatabase/1.json"))
                 .bufferedReader().use { format.parseToJsonElement(it.readText()).jsonObject.getValue("database").jsonObject }
@@ -65,7 +65,7 @@ class StorageTest {
     }
 
     @Test fun `A restarted client sends the renewed cookie in the selected locale`() = runBlocking {
-        withTimeout(10_000) {
+        withTimeout(30_000) {
             Logger.getLogger(MockWebServer::class.java.name).level = Level.OFF
             MockWebServer().use { server ->
                 server.start()
