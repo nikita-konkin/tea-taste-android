@@ -43,7 +43,7 @@ android {
 
     defaultConfig {
         applicationId = "ru.teaform.app"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
@@ -93,9 +93,13 @@ android {
 room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
+    implementation(project(":speech"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
     implementation(libs.activity.compose)
+    implementation(libs.browser)
+    implementation(libs.coil.compose)
     implementation(libs.navigation)
     implementation(libs.room.runtime)
     implementation(libs.work)

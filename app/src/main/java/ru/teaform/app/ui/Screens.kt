@@ -1,34 +1,44 @@
 ﻿package ru.teaform.app.ui
 
+import android.os.Build
 import android.text.format.DateFormat
 import android.util.Patterns
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -42,29 +52,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import ru.teaform.app.BuildConfig
+import ru.teaform.app.DeviceProfile
+import ru.teaform.app.DeviceTier
 import ru.teaform.app.R
 import ru.teaform.app.data.LoginView
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
+import ru.teaform.app.data.SessionPhotoRow
 import ru.teaform.app.data.SyncState
+import ru.teaform.app.ui.theme.AppearanceState
+import ru.teaform.app.ui.theme.ThemeMode
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable (Modifier) -> Unit) {
+internal fun Page(
+    title: String,
+    back: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    content: @Composable (Modifier) -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 navigationIcon = { if (back != null) TextButton(onClick = back) { Text(stringResource(R.string.back)) } },
                 actions = { actions() },
@@ -79,14 +103,21 @@ internal fun Page(title: String, back: (() -> Unit)? = null, actions: @Composabl
 
 @Composable
 internal fun ScrollPage(modifier: Modifier, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.verticalScroll(scroll).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    Column(
+        modifier.verticalScroll(scroll).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        content = content,
+    )
 }
 
 @Composable
 internal fun Section(text: String) {
-    Text(text, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary)
+    Text(
+        text,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
@@ -110,9 +141,10 @@ internal fun SignInScreen(
     settings: () -> Unit,
     privacy: () -> Unit,
     back: (() -> Unit)? = null,
+    signInWithVk: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by androidx.compose.runtime.remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var attempted by rememberSaveable { mutableStateOf(false) }
     val invalidEmail = !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val missingPassword = password.isEmpty()
@@ -121,19 +153,28 @@ internal fun SignInScreen(
     }) { modifier ->
         ScrollPage(modifier) {
             Section(stringResource(R.string.sign_in))
-            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().testTag("email"),
+            OutlinedTextField(
+                email, { email = it }, Modifier.fillMaxWidth().testTag("email"),
                 label = { Text(stringResource(R.string.email)) }, singleLine = true,
                 isError = attempted && invalidEmail,
                 supportingText = { if (attempted && invalidEmail) Text(stringResource(R.string.invalid_email)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            )
             PasswordField(password, { password = it }, attempted && missingPassword)
             ErrorText(error)
             Button(enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("signIn"), onClick = {
                 attempted = true
                 if (!invalidEmail && !missingPassword) signIn(email.trim(), password)
             }) { Text(stringResource(R.string.sign_in)) }
-            TextButton(onClick = reset) { Text(stringResource(R.string.reset_password)) }
-            TextButton(onClick = signUp) { Text(stringResource(R.string.sign_up)) }
+            if (signInWithVk != null) {
+                OutlinedButton(
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().testTag("signInVk"),
+                    onClick = signInWithVk,
+                ) { Text(stringResource(R.string.sign_in_vk)) }
+            }
+            TextButton(onClick = reset, modifier = Modifier.testTag("openResetPassword")) { Text(stringResource(R.string.reset_password)) }
+            TextButton(onClick = signUp, modifier = Modifier.testTag("openSignUp")) { Text(stringResource(R.string.sign_up)) }
             TextButton(onClick = privacy) { Text(stringResource(R.string.privacy_policy)) }
         }
     }
@@ -141,14 +182,35 @@ internal fun SignInScreen(
 
 @Composable
 private fun PasswordField(password: String, onChange: (String) -> Unit, error: Boolean = false) {
-    OutlinedTextField(password, onChange, Modifier.fillMaxWidth().testTag("password"),
+    OutlinedTextField(
+        password, onChange, Modifier.fillMaxWidth().testTag("password"),
         label = { Text(stringResource(R.string.password)) }, singleLine = true,
         isError = error, supportingText = { if (error) Text(stringResource(R.string.empty_password)) },
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+internal fun sessionPrepSummary(content: SessionContent, dictionaries: Dictionaries?, locale: String): String {
+    val header = content.header
+    val gram = dictionaries?.label("unit.gram", locale) ?: "g"
+    val ml = dictionaries?.label("unit.ml", locale) ?: "ml"
+    val parts = buildList {
+        header["country"].fieldText().takeIf(String::isNotBlank)?.let {
+            add(dictionaries?.option("country", it, locale) ?: it)
+        }
+        header["shop"].fieldText().takeIf(String::isNotBlank)?.let { add(it) }
+        header["weight"].fieldText().takeIf(String::isNotBlank)?.let { add("$it $gram") }
+        header["volume"].fieldText().takeIf(String::isNotBlank)?.let { add("$it $ml") }
+        header["temperature"].fieldText().takeIf(String::isNotBlank)?.let { add("$it°C") }
+        header["teaware"].fieldText().takeIf(String::isNotBlank)?.let {
+            add(dictionaries?.option("teaware", it, locale) ?: it)
+        }
+    }
+    return parts.joinToString(" · ")
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SessionsScreen(
     items: List<SessionItem>,
@@ -161,22 +223,30 @@ internal fun SessionsScreen(
     syncError: String?,
     refreshing: Boolean,
     refresh: () -> Unit,
+    embedded: Boolean = false,
+    resolveUrl: ((String) -> String)? = null,
+    dictionaries: Dictionaries? = null,
+    locale: String = "en",
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
     val filtered = remember(items, query, newestFirst) { visibleSessions(items, query, newestFirst) }
-    Page(stringResource(R.string.sessions), actions = {
-        TextButton(onClick = settings) { Text(stringResource(R.string.settings)) }
-    }) { modifier ->
+
+    val body: @Composable (Modifier) -> Unit = { modifier ->
         PullToRefreshBox(refreshing, refresh, modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 item {
                     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!online || syncError != null) {
                             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                    Text(stringResource(if (online) R.string.sync_problem else R.string.offline),
-                                        style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        stringResource(if (online) R.string.sync_problem else R.string.offline),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
                                     if (online) ErrorText(syncError)
                                 }
                             }
@@ -190,16 +260,25 @@ internal fun SessionsScreen(
                             Text(stringResource(R.string.new_session))
                         }
                         if (items.isNotEmpty() || query.isNotEmpty()) {
-                            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("searchSessions"),
+                            OutlinedTextField(
+                                query, { query = it }, Modifier.fillMaxWidth().testTag("searchSessions"),
                                 label = { Text(stringResource(R.string.search_tastings)) }, singleLine = true,
                                 trailingIcon = {
                                     if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text(stringResource(R.string.clear)) }
-                                })
-                            OutlinedButton(onClick = { newestFirst = !newestFirst }) {
-                                Text(stringResource(if (newestFirst) R.string.newest_first else R.string.oldest_first))
+                                },
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                OutlinedButton(onClick = { newestFirst = !newestFirst }) {
+                                    Text(stringResource(if (newestFirst) R.string.newest_first else R.string.oldest_first))
+                                }
+                                if (online && !needsSignIn) {
+                                    TextButton(onClick = refresh, enabled = !refreshing) { Text(stringResource(R.string.sync_now)) }
+                                }
                             }
-                        }
-                        if (online && !needsSignIn) {
+                        } else if (online && !needsSignIn) {
                             TextButton(onClick = refresh, enabled = !refreshing) { Text(stringResource(R.string.sync_now)) }
                         }
                     }
@@ -209,26 +288,104 @@ internal fun SessionsScreen(
                     Text(stringResource(R.string.no_tastings_found), Modifier.padding(vertical = 24.dp))
                 }
                 items(filtered, key = { it.id }) { item ->
-                    val header = item.content()?.header ?: item.siteVersion()?.header
+                    val content = item.content() ?: item.siteVersion()
+                    val header = content?.header
                     val fallback = if (item.payload == null) R.string.local_deletion else R.string.untitled
                     val title = header?.get("nameRU").fieldText().ifBlank { stringResource(fallback) }
+                    val thumb = item.photos().firstOrNull()?.let { it.thumb ?: it.url }?.let { path -> resolveUrl?.invoke(path) }
+                    val teaType = header?.get("type").fieldText().takeIf(String::isNotBlank)?.let {
+                        dictionaries?.option("type", it, locale) ?: it
+                    }
+                    val rating = header?.get("averageRating").fieldText().takeIf(String::isNotBlank)
+                        ?: content?.let { averageRating(it.brewings) }
+                    val steepCount = content?.brewings?.count { it.brewingCount > 0L } ?: 0
+                    val prep = content?.let { sessionPrepSummary(it, dictionaries, locale) }.orEmpty()
+                    val note = header?.get("description").fieldText().ifBlank {
+                        header?.get("dryAromaDescription").fieldText()
+                    }
                     ElevatedCard(onClick = { open(item) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleMedium)
-                            item.createdAt?.let { createdAt ->
-                                val dateFormat = DateFormat.getDateFormat(LocalContext.current)
-                                Text(dateFormat.format(Date(createdAt)), style = MaterialTheme.typography.bodySmall)
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            if (thumb != null) {
+                                AsyncImage(
+                                    model = thumb,
+                                    contentDescription = title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(64.dp).clip(MaterialTheme.shapes.small),
+                                )
                             }
-                            SessionBadge(item)
-                            ErrorText(item.error)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val headlineMeta = buildList {
+                                    teaType?.let { add(it) }
+                                    rating?.let { add(stringResource(R.string.rating_out_of_ten, it)) }
+                                    if (steepCount > 0) add("${stringResource(R.string.brewing_section)}: $steepCount")
+                                }
+                                if (headlineMeta.isNotEmpty()) {
+                                    Text(
+                                        headlineMeta.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                if (prep.isNotEmpty()) {
+                                    Text(
+                                        prep,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                if (note.isNotBlank()) {
+                                    Text(
+                                        note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                item.createdAt?.let { createdAt ->
+                                    val dateFormat = DateFormat.getDateFormat(LocalContext.current)
+                                    Text(
+                                        dateFormat.format(Date(createdAt)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    SessionBadge(item)
+                                    if (item.publicAccess || item.blocked) {
+                                        PublicStatusBadge(item.publicAccess, item.blocked)
+                                    }
+                                }
+                                ErrorText(item.error)
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    if (embedded) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            body(Modifier.widthIn(max = 840.dp).fillMaxWidth())
+        }
+    } else {
+        Page(stringResource(R.string.sessions), actions = {
+            TextButton(onClick = settings) { Text(stringResource(R.string.settings)) }
+        }, content = body)
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SessionDetails(
     session: SessionContent,
@@ -238,16 +395,35 @@ internal fun SessionDetails(
     delete: () -> Unit,
     back: () -> Unit,
     item: SessionItem? = null,
+    photos: List<SessionPhotoRow> = emptyList(),
+    resolveUrl: (String) -> String = { it },
+    onShare: (() -> Unit)? = null,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(R.string.details), back, actions = {
+        if (onShare != null && (item?.publicAccess == true || session.publicAccess == true) && item?.blocked != true) {
+            IconButton(onClick = onShare) {
+                Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share_tasting))
+            }
+        }
         TextButton(onClick = edit, modifier = Modifier.testTag("editSession")) { Text(stringResource(R.string.edit)) }
     }) { modifier ->
         ScrollPage(modifier) {
             Section(session.header["nameRU"].fieldText().ifBlank { stringResource(R.string.untitled) })
             if (item != null) {
-                SessionBadge(item)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SessionBadge(item)
+                    if (item.publicAccess || item.blocked) {
+                        PublicStatusBadge(item.publicAccess, item.blocked)
+                    }
+                }
                 ErrorText(item.error)
+            }
+            if (photos.isNotEmpty()) {
+                PhotoSlotStrip(photos = photos, resolveUrl = resolveUrl, editable = false)
             }
             val header = dictionaries.fields.keys.filterNot { it in setOf("nameRU", "dryAromaDescription", "description") }
             header.forEach { key ->
@@ -276,10 +452,14 @@ internal fun SessionDetails(
                     DetailField(stringResource(R.string.brewing_rating), stringResource(R.string.rating_out_of_ten, it.toString()))
                 }
                 brew.description?.let { Text(it) }
-                if (brew.aromas.isNotEmpty()) DetailField(stringResource(R.string.aromas),
-                    brew.aromas.joinToString("\n") { dictionaries.descriptor(it.path(), locale) })
-                if (brew.tastes.isNotEmpty()) DetailField(stringResource(R.string.tastes),
-                    brew.tastes.joinToString("\n") { dictionaries.descriptor(it.path(), locale) })
+                if (brew.aromas.isNotEmpty()) DetailField(
+                    stringResource(R.string.aromas),
+                    brew.aromas.joinToString("\n") { dictionaries.descriptor(it.path(), locale) },
+                )
+                if (brew.tastes.isNotEmpty()) DetailField(
+                    stringResource(R.string.tastes),
+                    brew.tastes.joinToString("\n") { dictionaries.descriptor(it.path(), locale) },
+                )
             }
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.testTag("deleteSession")) {
                 Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
@@ -303,9 +483,16 @@ internal fun SessionDetails(
 
 @Composable
 private fun DetailField(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 
@@ -319,8 +506,28 @@ internal fun SessionBadge(item: SessionItem) {
         else -> Triple(R.string.synced, palette.primaryContainer, palette.onPrimaryContainer)
     }
     Surface(color = color, contentColor = foreground, shape = MaterialTheme.shapes.extraLarge) {
-        Text(stringResource(label), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium)
+        Text(
+            stringResource(label),
+            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+@Composable
+internal fun PublicStatusBadge(publicAccess: Boolean, blocked: Boolean) {
+    val palette = MaterialTheme.colorScheme
+    val (label, color, fg) = when {
+        blocked -> Triple(R.string.public_status_blocked, palette.errorContainer, palette.onErrorContainer)
+        publicAccess -> Triple(R.string.public_status_published, palette.primaryContainer, palette.onPrimaryContainer)
+        else -> Triple(R.string.public_status_private, palette.surfaceVariant, palette.onSurfaceVariant)
+    }
+    Surface(color = color, contentColor = fg, shape = MaterialTheme.shapes.extraLarge) {
+        Text(
+            stringResource(label),
+            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -339,10 +546,40 @@ internal fun SettingsScreen(
     signInAgain: () -> Unit,
     back: () -> Unit,
     privacy: () -> Unit,
+    embedded: Boolean = false,
+    appearance: AppearanceState = AppearanceState(),
+    onThemeMode: (ThemeMode) -> Unit = {},
+    onDynamicColor: (Boolean) -> Unit = {},
+    deviceProfile: DeviceProfile? = null,
+    pendingSuggestionsCount: Int = 0,
+    onOpenSuggestion: (() -> Unit)? = null,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
-    Page(stringResource(R.string.settings), back) { modifier ->
+
+    val body: @Composable (Modifier) -> Unit = { modifier ->
         ScrollPage(modifier) {
+            Section(stringResource(R.string.appearance))
+            listOf(
+                ThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                ThemeMode.DARK to stringResource(R.string.theme_dark),
+            ).forEach { (mode, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = mode == appearance.mode, onClick = { onThemeMode(mode) })
+                    TextButton(onClick = { onThemeMode(mode) }) { Text(label) }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.dynamic_color), modifier = Modifier.weight(1f))
+                    Switch(checked = appearance.dynamicColor, onCheckedChange = onDynamicColor)
+                }
+            }
+            HorizontalDivider()
             Section(stringResource(R.string.language))
             listOf("" to stringResource(R.string.system_language), "ru" to "Русский", "en" to "English", "zh" to "简体中文")
                 .forEach { (tag, label) ->
@@ -351,6 +588,23 @@ internal fun SettingsScreen(
                         TextButton(onClick = { choose(tag) }) { Text(label) }
                     }
                 }
+            deviceProfile?.let { profile ->
+                HorizontalDivider()
+                Section(stringResource(R.string.voice_tier_section))
+                val tierRes = when (profile.tier) {
+                    DeviceTier.SERVER_ONLY -> R.string.voice_tier_server
+                    DeviceTier.HYBRID_ARM64 -> R.string.voice_tier_hybrid
+                    DeviceTier.FLAGSHIP_ARM64 -> R.string.voice_tier_local
+                }
+                Text(stringResource(tierRes), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(
+                        if (profile.speechModelReady) R.string.voice_model_status_ready else R.string.voice_model_status_missing,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (login.account != null) {
                 HorizontalDivider()
                 Section(stringResource(R.string.account))
@@ -369,6 +623,19 @@ internal fun SettingsScreen(
                 Text(if (last == null) stringResource(R.string.never_synced) else stringResource(R.string.last_sync, last))
                 ErrorText(status?.error)
                 Button(enabled = login.canSync, onClick = syncNow) { Text(stringResource(R.string.sync_now)) }
+                if (onOpenSuggestion != null) {
+                    HorizontalDivider()
+                    OutlinedButton(onClick = onOpenSuggestion, modifier = Modifier.testTag("openSuggestion")) {
+                        Text(stringResource(R.string.suggest_descriptor))
+                    }
+                    if (pendingSuggestionsCount > 0) {
+                        Text(
+                            stringResource(R.string.pending_suggestions_count, pendingSuggestionsCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 HorizontalDivider()
                 OutlinedButton(enabled = !busy && login.canSync, onClick = { confirm = true }) {
                     Text(stringResource(R.string.delete_account), color = MaterialTheme.colorScheme.error)
@@ -380,8 +647,17 @@ internal fun SettingsScreen(
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
         }
     }
+
+    if (embedded) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            body(Modifier.widthIn(max = 840.dp).fillMaxWidth())
+        }
+    } else {
+        Page(stringResource(R.string.settings), back, content = body)
+    }
+
     if (confirm) {
-        var password by androidx.compose.runtime.remember { mutableStateOf("") }
+        var password by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!busy) confirm = false },
             title = { Text(stringResource(R.string.delete_account)) },
@@ -459,4 +735,3 @@ private fun Comparison(modifier: Modifier, title: String, session: SessionConten
         }
     }
 }
-

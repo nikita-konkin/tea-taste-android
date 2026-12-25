@@ -11,6 +11,8 @@ room = "2.8.4"
 work = "2.11.0"
 navigation = "2.9.6"
 okhttp = "5.3.2"
+coil = "2.7.0"
+browser = "1.8.0"
 serialization = "1.10.0"
 coroutines = "1.10.2"
 ksp = "2.3.9"
@@ -21,8 +23,11 @@ robolectric-sdk = "14-robolectric-10818077-i7"
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-icons = { module = "androidx.compose.material:material-icons-extended" }
 compose-test = { module = "androidx.compose.ui:ui-test-junit4" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+browser = { module = "androidx.browser:browser", version.ref = "browser" }
+coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 graphics-path = { module = "androidx.graphics:graphics-path", version.ref = "graphics-path" }
 lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "lifecycle" }
 junit = { module = "junit:junit", version.ref = "junit" }

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,9 +44,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import ru.teaform.app.R
 import ru.teaform.app.data.Aroma
 import ru.teaform.app.data.Brewing
+import ru.teaform.app.data.ExtractPart
+import ru.teaform.app.data.ExtractResponse
 import ru.teaform.app.data.SessionContent
+import ru.teaform.app.data.SessionPhotoRow
 import ru.teaform.app.data.Taste
+import ru.teaform.app.data.VoiceNoteRow
+import ru.teaform.app.data.applyFieldSuggestions
 import ru.teaform.app.data.format
+import java.io.File
 import java.math.BigDecimal
 import kotlin.math.roundToInt
 
@@ -78,6 +85,20 @@ internal fun SessionEditor(
     delete: (() -> Unit)?,
     back: () -> Unit,
     history: List<SessionContent> = emptyList(),
+    sessionId: String = "",
+    owner: String = "",
+    blocked: Boolean = false,
+    photos: List<SessionPhotoRow> = emptyList(),
+    resolveUrl: (String) -> String = { it },
+    onStagePhoto: ((kind: String, file: File) -> Unit)? = null,
+    onRemovePhoto: ((kind: String) -> Unit)? = null,
+    voiceNotes: List<VoiceNoteRow> = emptyList(),
+    online: Boolean = true,
+    canExtract: Boolean = false,
+    onSaveVoiceNote: ((VoiceNoteRow) -> Unit)? = null,
+    onDeleteVoiceNote: ((VoiceNoteRow) -> Unit)? = null,
+    onExtractVoice: (suspend (List<ExtractPart>) -> ExtractResponse)? = null,
+    onSuggestDescriptor: (() -> Unit)? = null,
 ) {
     val initialJson = remember { format.encodeToString(initial) }
     var draftJson by rememberSaveable { mutableStateOf(initialJson) }
@@ -163,6 +184,36 @@ internal fun SessionEditor(
         ScrollPage(modifier, scroll) {
             checkedField?.let { ErrorText(stringResource(R.string.invalid_value, headerLabel(it, dictionaries, locale))) }
             if (oversized) ErrorText(stringResource(R.string.tasting_too_large))
+            if (onStagePhoto != null) {
+                Section(stringResource(R.string.photos_section))
+                PhotoSlotStrip(
+                    photos = photos,
+                    resolveUrl = resolveUrl,
+                    editable = true,
+                    sessionId = sessionId,
+                    onPicked = onStagePhoto,
+                    onRemove = onRemovePhoto,
+                )
+                HorizontalDivider()
+            }
+            if (onSaveVoiceNote != null && onDeleteVoiceNote != null && onExtractVoice != null) {
+                Section(stringResource(R.string.voice_section))
+                VoiceNotesSection(
+                    owner = owner,
+                    sessionId = sessionId,
+                    notes = voiceNotes,
+                    brewingNumbers = draft.brewings.filter { it.brewingCount > 0 }.map { it.brewingCount.toInt() },
+                    dictionaries = dictionaries,
+                    locale = locale,
+                    online = online,
+                    canExtract = canExtract,
+                    onSaveNote = onSaveVoiceNote,
+                    onDeleteNote = onDeleteVoiceNote,
+                    onExtract = onExtractVoice,
+                    onApplySuggestions = { accepted -> update(applyFieldSuggestions(draft, accepted)) },
+                )
+                HorizontalDivider()
+            }
             Section(stringResource(R.string.tea_section))
             dictionaries.fields.filterKeys { it != "averageRating" }.forEach { (key, rules) ->
                 if (key == "dryAromaDescription") {
@@ -240,6 +291,35 @@ internal fun SessionEditor(
             }
             Button(onClick = { addingBrew = true }, modifier = Modifier.testTag("addBrewing")) {
                 Text(stringResource(R.string.add_brewing))
+            }
+            HorizontalDivider()
+            Section(stringResource(R.string.publication_section))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.public_access_label), style = MaterialTheme.typography.bodyLarge)
+                    if (blocked) {
+                        Text(
+                            stringResource(R.string.public_status_blocked),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                Switch(
+                    checked = draft.publicAccess == true && !blocked,
+                    enabled = !blocked,
+                    modifier = Modifier.testTag("publicAccessSwitch"),
+                    onCheckedChange = { enabled -> update(draft.copy(publicAccess = enabled)) },
+                )
+            }
+            if (onSuggestDescriptor != null) {
+                TextButton(onClick = onSuggestDescriptor) {
+                    Text(stringResource(R.string.suggest_descriptor))
+                }
             }
             if (delete != null) {
                 TextButton(onClick = { confirmation = "delete" }) {
