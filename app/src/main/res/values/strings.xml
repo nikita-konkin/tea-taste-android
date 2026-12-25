@@ -160,4 +160,19 @@
     <string name="new_password_label">Новый пароль</string>
     <string name="confirm_reset_action">Сохранить новый пароль</string>
     <string name="back_to_sign_in">Вернуться ко входу</string>
+    <string name="report_problem">Сообщить о проблеме</string>
+    <string name="problem_subject">Проблема с TeaForm</string>
+    <string name="no_email_app">Почтовое приложение не найдено. Напишите на %1$s</string>
+    <string name="ai_engine_title">Режим заполнения формы</string>
+    <string name="ai_engine_server">Сервер по умолчанию (DeepSeek)</string>
+    <string name="ai_engine_auto">Сервер онлайн, локальная модель офлайн</string>
+    <string name="ai_engine_device">Только на устройстве (приватный режим)</string>
+    <string name="models_wifi_only">Скачивать модели только по Wi-Fi</string>
+    <string name="models_refresh">Проверить доступные модели</string>
+    <string name="models_download">Скачать</string>
+    <string name="models_verifying">Проверка SHA-256…</string>
+    <string name="models_installed">Установлена (%1$s)</string>
+    <string name="models_wifi_required">Подключитесь к Wi-Fi или отключите ограничение выше</string>
+    <string name="models_device_unsupported">Устройству недостаточно памяти для этой модели</string>
+    <string name="models_not_hosted_yet">Файлы модели ещё не опубликованы на сервере</string>
 </resources>

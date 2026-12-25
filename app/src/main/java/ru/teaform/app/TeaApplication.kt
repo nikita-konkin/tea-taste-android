@@ -28,6 +28,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import ru.teaform.app.data.AccountRepository
 import ru.teaform.app.data.EncryptedLoginStorage
+import ru.teaform.app.data.ModelManager
 import ru.teaform.app.data.SessionStore
 import ru.teaform.app.data.SyncResult
 import ru.teaform.app.data.TeaDatabase
@@ -68,6 +69,7 @@ class AppGraph(context: Context) {
         BuildConfig.API_URL.toHttpUrl(), http, language::apiLanguage,
         EncryptedLoginStorage(File(context.noBackupFilesDir, "login.aes")), store,
     )
+    val models = ModelManager(context, BuildConfig.API_URL.toHttpUrl(), http)
     val dictionaries = Dictionaries.load(context)
     val sync = SyncSchedule(context)
     val online = connectivity(context)

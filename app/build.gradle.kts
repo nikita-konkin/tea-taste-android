@@ -35,6 +35,7 @@ val hasSigning = signingFile.isFile || releaseSigning.values.any { it != null }
 require(!hasSigning || releaseSigning.values.all { !it.isNullOrBlank() }) {
     "Set all four release signing values in keystore.properties or the environment"
 }
+val keystoreExists = hasSigning && rootProject.file(checkNotNull(releaseSigning["storeFile"])).isFile
 
 android {
     namespace = "ru.teaform.app"
@@ -49,7 +50,7 @@ android {
         versionName = "0.1.0"
     }
 
-    if (hasSigning) {
+    if (keystoreExists) {
         signingConfigs.create("release") {
             storeFile = rootProject.file(checkNotNull(releaseSigning["storeFile"]))
             storePassword = releaseSigning["storePassword"]
@@ -63,7 +64,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (hasSigning) signingConfig = signingConfigs.getByName("release")
+            if (keystoreExists) signingConfig = signingConfigs.getByName("release")
             if (releaseLocalApi != null) applicationIdSuffix = ".smoke"
             val api = releaseLocalApi?.toString() ?: "https://teaform.ru/api/"
             buildConfigField("String", "API_URL", "\"$api\"")

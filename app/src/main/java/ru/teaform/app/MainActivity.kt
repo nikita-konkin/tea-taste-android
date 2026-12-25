@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
@@ -165,6 +166,7 @@ private fun Navigation(
     shareText: (String) -> Unit,
     chooseLanguage: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val resources = LocalResources.current
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -336,6 +338,8 @@ private fun Navigation(
                 deviceProfile = graph.deviceProfile,
                 pendingSuggestionsCount = suggestions?.value?.size ?: 0,
                 onOpenSuggestion = if (owner != null) ({ showSuggestionDialog = true }) else null,
+                report = { reportProblem(context) },
+                modelManager = graph.models,
             )
         }
         composable("main") {
@@ -515,6 +519,8 @@ private fun Navigation(
                             deviceProfile = graph.deviceProfile,
                             pendingSuggestionsCount = suggestions?.value?.size ?: 0,
                             onOpenSuggestion = { showSuggestionDialog = true },
+                            report = { reportProblem(context) },
+                            modelManager = graph.models,
                         )
                     }
                 }

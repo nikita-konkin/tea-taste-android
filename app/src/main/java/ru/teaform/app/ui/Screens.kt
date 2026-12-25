@@ -69,6 +69,7 @@ import ru.teaform.app.DeviceProfile
 import ru.teaform.app.DeviceTier
 import ru.teaform.app.R
 import ru.teaform.app.data.LoginView
+import ru.teaform.app.data.ModelManager
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.SessionPhotoRow
@@ -553,6 +554,8 @@ internal fun SettingsScreen(
     deviceProfile: DeviceProfile? = null,
     pendingSuggestionsCount: Int = 0,
     onOpenSuggestion: (() -> Unit)? = null,
+    report: (() -> Unit)? = null,
+    modelManager: ModelManager? = null,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
 
@@ -604,6 +607,9 @@ internal fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (modelManager != null) {
+                    ModelManagerSection(manager = modelManager, deviceProfile = profile)
+                }
             }
             if (login.account != null) {
                 HorizontalDivider()
@@ -642,6 +648,9 @@ internal fun SettingsScreen(
                 }
                 ErrorText(error)
                 TextButton(onClick = webDeletion) { Text(stringResource(R.string.deletion_web)) }
+            }
+            if (report != null) {
+                TextButton(onClick = report) { Text(stringResource(R.string.report_problem)) }
             }
             TextButton(onClick = privacy) { Text(stringResource(R.string.privacy_policy)) }
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)

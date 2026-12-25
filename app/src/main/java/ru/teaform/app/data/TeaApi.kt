@@ -207,7 +207,7 @@ class TeaApi(private val base: HttpUrl, private val client: OkHttpClient, privat
     private suspend fun send(method: String, url: HttpUrl, body: String? = null, allowed: Int? = null): Reply {
         val request = Request.Builder().url(url)
             .header("X-Locale", locale())
-            .header("X-App-Version", BuildConfig.VERSION_NAME)
+            .header("X-App-Version", BuildConfig.VERSION_CODE.toString())
             .method(method, body?.toRequestBody("application/json".toMediaType()))
             .build()
         return execute(request, allowed)
@@ -216,7 +216,7 @@ class TeaApi(private val base: HttpUrl, private val client: OkHttpClient, privat
     private suspend fun sendMultipart(method: String, url: HttpUrl, body: MultipartBody, allowed: Int? = null): Reply {
         val request = Request.Builder().url(url)
             .header("X-Locale", locale())
-            .header("X-App-Version", BuildConfig.VERSION_NAME)
+            .header("X-App-Version", BuildConfig.VERSION_CODE.toString())
             .method(method, body)
             .build()
         return execute(request, allowed)

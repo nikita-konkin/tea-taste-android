@@ -159,4 +159,19 @@
     <string name="new_password_label">New password</string>
     <string name="confirm_reset_action">Save new password</string>
     <string name="back_to_sign_in">Back to sign in</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="problem_subject">Problem with TeaForm</string>
+    <string name="no_email_app">No email app found. Write to %1$s</string>
+    <string name="ai_engine_title">Form filling engine</string>
+    <string name="ai_engine_server">Server default (DeepSeek)</string>
+    <string name="ai_engine_auto">Server online, local model offline</string>
+    <string name="ai_engine_device">On-device only (private mode)</string>
+    <string name="models_wifi_only">Download models on Wi-Fi only</string>
+    <string name="models_refresh">Check available models</string>
+    <string name="models_download">Download</string>
+    <string name="models_verifying">Verifying SHA-256…</string>
+    <string name="models_installed">Installed (%1$s)</string>
+    <string name="models_wifi_required">Connect to Wi-Fi or turn off the Wi-Fi-only switch above</string>
+    <string name="models_device_unsupported">Not enough memory on this device for this model</string>
+    <string name="models_not_hosted_yet">Model files are not hosted on the server yet</string>
 </resources>

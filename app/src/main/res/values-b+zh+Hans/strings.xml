@@ -159,4 +159,19 @@
     <string name="new_password_label">新密码</string>
     <string name="confirm_reset_action">保存新密码</string>
     <string name="back_to_sign_in">返回登录</string>
+    <string name="report_problem">报告问题</string>
+    <string name="problem_subject">TeaForm 问题反馈</string>
+    <string name="no_email_app">未找到邮件应用，请发送邮件至 %1$s</string>
+    <string name="ai_engine_title">表单填充引擎</string>
+    <string name="ai_engine_server">默认云端（DeepSeek）</string>
+    <string name="ai_engine_auto">联网用云端，离线用本地模型</string>
+    <string name="ai_engine_device">仅限本机（隐私模式）</string>
+    <string name="models_wifi_only">仅在 Wi-Fi 下下载模型</string>
+    <string name="models_refresh">检查可用模型</string>
+    <string name="models_download">下载</string>
+    <string name="models_verifying">正在校验 SHA-256…</string>
+    <string name="models_installed">已安装（%1$s）</string>
+    <string name="models_wifi_required">请连接 Wi-Fi 或关闭上方“仅 Wi-Fi”开关</string>
+    <string name="models_device_unsupported">此设备内存不足以运行该模型</string>
+    <string name="models_not_hosted_yet">服务器尚未托管该模型文件</string>
 </resources>
