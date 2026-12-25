@@ -1,16 +1,24 @@
 package ru.teaform.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,109 +29,173 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import ru.teaform.app.data.HttpFailure
 import ru.teaform.app.data.LoginView
+import ru.teaform.app.data.PublicTastingRow
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.SessionRow
 import ru.teaform.app.data.format
 import ru.teaform.app.ui.ConflictScreen
+import ru.teaform.app.ui.ExploreScreen
 import ru.teaform.app.ui.Page
+import ru.teaform.app.ui.PublicTastingDetailScreen
+import ru.teaform.app.ui.RegisterScreen
+import ru.teaform.app.ui.ResetPasswordScreen
 import ru.teaform.app.ui.ScrollPage
-import ru.teaform.app.ui.SessionEditor
 import ru.teaform.app.ui.SessionDetails
+import ru.teaform.app.ui.SessionEditor
 import ru.teaform.app.ui.SessionsScreen
 import ru.teaform.app.ui.SettingsScreen
 import ru.teaform.app.ui.SignInScreen
+import ru.teaform.app.ui.SuggestionDialog
+import ru.teaform.app.ui.theme.MainTab
+import ru.teaform.app.ui.theme.TeaAdaptiveShell
+import ru.teaform.app.ui.theme.TeaTheme
+import ru.teaform.app.ui.theme.isExpandedWidth
 import java.io.IOException
 import java.util.UUID
 
-/** Hosts the account and tasting navigation with localized day and night themes. */
+sealed interface DeepLink {
+    data class VkCode(val code: String) : DeepLink
+    data class VkError(val code: String) : DeepLink
+    data class ResetToken(val token: String) : DeepLink
+}
+
+/** Hosts the adaptive account, tasting, explore, and settings navigation. */
 class MainActivity : ComponentActivity() {
+    private val deepLinks = MutableStateFlow<DeepLink?>(null)
+
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage(newBase).override(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        parseDeepLink(intent)?.let { deepLinks.value = it }
         val graph = (application as TeaApplication).graph
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) teaDarkColors else teaColors) {
+            val appearance by graph.appearance.state.collectAsState()
+            TeaTheme(appearance) {
                 val login by graph.accounts.login.collectAsState()
+                val pendingLink by deepLinks.collectAsState()
                 key(login.account?.id) {
-                    Navigation(graph, login) { tag ->
-                        if (tag != graph.language.selected()) {
-                            graph.language.choose(tag)
-                            recreate()
-                        }
-                    }
+                    Navigation(
+                        graph = graph,
+                        login = login,
+                        pendingLink = pendingLink,
+                        consumeDeepLink = { deepLinks.value = null },
+                        openBrowser = { url -> openInCustomTab(this, url) },
+                        shareText = { text -> shareLink(this, text) },
+                        chooseLanguage = { tag ->
+                            if (tag != graph.language.selected()) {
+                                graph.language.choose(tag)
+                                recreate()
+                            }
+                        },
+                    )
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        parseDeepLink(intent)?.let { deepLinks.value = it }
+    }
+
+    private fun parseDeepLink(intent: Intent?): DeepLink? {
+        val data: Uri = intent?.data ?: return null
+        if (data.scheme == "teaform" && data.host == "oauth" && data.path?.startsWith("/vk") == true) {
+            val code = data.getQueryParameter("code")
+            val err = data.getQueryParameter("error")
+            return when {
+                !code.isNullOrBlank() -> DeepLink.VkCode(code)
+                !err.isNullOrBlank() -> DeepLink.VkError(err)
+                else -> null
+            }
+        }
+        if (data.scheme == "https" && data.host == "teaform.ru" && data.path?.contains("reset-password") == true) {
+            val token = data.getQueryParameter("token")
+            if (!token.isNullOrBlank()) return DeepLink.ResetToken(token)
+        }
+        return null
+    }
 }
 
-private val teaColors = lightColorScheme(
-    primary = Color(0xFF315A45),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDAEDDE),
-    onPrimaryContainer = Color(0xFF173927),
-    secondary = Color(0xFF665822),
-    secondaryContainer = Color(0xFFF1E6B9),
-    onSecondaryContainer = Color(0xFF493C10),
-    tertiary = Color(0xFF775048),
-    tertiaryContainer = Color(0xFFF7DDD6),
-    onTertiaryContainer = Color(0xFF552822),
-    background = Color(0xFFFAF8EF),
-    surface = Color(0xFFFAF8EF),
-    surfaceContainer = Color(0xFFF0EDE2),
-    onSurface = Color(0xFF222A23),
-)
+private fun openInCustomTab(context: Context, url: String) {
+    val uri = url.toUri()
+    try {
+        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
+            // No browser installed
+        }
+    }
+}
 
-private val teaDarkColors = darkColorScheme(
-    primary = Color(0xFFA9D6B8),
-    onPrimary = Color(0xFF103726),
-    primaryContainer = Color(0xFF254B37),
-    onPrimaryContainer = Color(0xFFD3F0DB),
-    secondary = Color(0xFFDBCD91),
-    secondaryContainer = Color(0xFF514419),
-    onSecondaryContainer = Color(0xFFF4E6AD),
-    tertiary = Color(0xFFF2B8AB),
-    tertiaryContainer = Color(0xFF683C33),
-    onTertiaryContainer = Color(0xFFFFDAD1),
-    background = Color(0xFF151C17),
-    surface = Color(0xFF151C17),
-    surfaceContainer = Color(0xFF1E2921),
-    onSurface = Color(0xFFE2EAE0),
-    onSurfaceVariant = Color(0xFFC1CFC1),
-)
+private fun shareLink(context: Context, url: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, url)
+    }
+    context.startActivity(Intent.createChooser(send, null))
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Navigation(graph: AppGraph, login: LoginView, chooseLanguage: (String) -> Unit) {
+private fun Navigation(
+    graph: AppGraph,
+    login: LoginView,
+    pendingLink: DeepLink?,
+    consumeDeepLink: () -> Unit,
+    openBrowser: (String) -> Unit,
+    shareText: (String) -> Unit,
+    chooseLanguage: (String) -> Unit,
+) {
+    val resources = LocalResources.current
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
-    val uri = LocalUriHandler.current
     val locale = graph.language.apiLanguage()
     val prefix = if (locale == "ru") "" else "/$locale"
-    fun link(path: String) = uri.openUri("https://teaform.ru$prefix/$path")
+    fun siteUrl(path: String) = "https://teaform.ru$prefix/$path"
     val owner = login.account?.id
     val sessions = if (owner == null) null else
         remember(owner) { graph.store.sessions(owner) }.collectAsState(emptyList<SessionItem>())
+    val suggestions = if (owner == null) null else
+        remember(owner) { graph.store.suggestions(owner) }.collectAsState(emptyList())
+    val publicFeed by remember { graph.store.publicFeed() }.collectAsState(emptyList())
+    val appearance by graph.appearance.state.collectAsState()
+    val online by graph.online.collectAsState(true)
+
     fun rows() = sessions?.value.orEmpty()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var infoMessage by remember { mutableStateOf<String?>(null) }
+    var registrationOpen by remember { mutableStateOf(true) }
+    var showSuggestionDialog by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.SESSIONS) }
+    var selectedWideSessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedWidePublicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var resetTokenArg by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun request(action: suspend () -> Unit) {
         if (busy) return
         busy = true
         error = null
+        infoMessage = null
         scope.launch {
             try {
                 action()
@@ -141,144 +213,534 @@ private fun Navigation(graph: AppGraph, login: LoginView, chooseLanguage: (Strin
 
     fun open(route: String) {
         error = null
+        infoMessage = null
         nav.navigate(route) { launchSingleTop = true }
     }
 
-    val back: () -> Unit = { error = null; nav.popBackStack() }
-    NavHost(nav, startDestination = if (owner == null) "signIn" else "sessions") {
-        composable("signIn") {
-            SignInScreen(busy, error, { email, password ->
+    val back: () -> Unit = {
+        error = null
+        infoMessage = null
+        nav.popBackStack()
+    }
+
+    LaunchedEffect(pendingLink) {
+        when (pendingLink) {
+            is DeepLink.VkCode -> {
+                consumeDeepLink()
                 request {
-                    val signedIn = graph.accounts.signIn(email, password)
+                    val signedIn = graph.accounts.signInWithVkCode(pendingLink.code)
                     graph.sync.now()
                     if (signedIn.id == owner) back()
                 }
-            }, { link("sign-up") }, { link("reset-password") }, { open("settings") }, { link("privacy") }, back.takeIf { owner != null })
+            }
+            is DeepLink.VkError -> {
+                consumeDeepLink()
+                error = resources.getString(
+                    if (pendingLink.code == "closed") R.string.vk_auth_closed else R.string.vk_auth_failed,
+                )
+            }
+            is DeepLink.ResetToken -> {
+                consumeDeepLink()
+                resetTokenArg = pendingLink.token
+                open("resetPassword")
+            }
+            null -> Unit
         }
-        composable("settings") {
+    }
+
+    val startDestination = if (owner == null) "signIn" else "main"
+    NavHost(nav, startDestination = startDestination) {
+        composable("signIn") {
+            SignInScreen(
+                busy = busy,
+                error = error,
+                signIn = { email, password ->
+                    request {
+                        val signedIn = graph.accounts.signIn(email, password)
+                        graph.sync.now()
+                        if (signedIn.id == owner) back()
+                    }
+                },
+                signUp = { open("register") },
+                reset = {
+                    resetTokenArg = null
+                    open("resetPassword")
+                },
+                settings = { open("settingsStandalone") },
+                privacy = { openBrowser(siteUrl("privacy")) },
+                back = back.takeIf { owner != null },
+                signInWithVk = { openBrowser(graph.accounts.vkStartUrl()) },
+            )
+        }
+        composable("register") {
+            RegisterScreen(
+                busy = busy,
+                error = error,
+                registrationOpen = registrationOpen,
+                onCheckOpen = {
+                    scope.launch { registrationOpen = graph.accounts.isRegistrationOpen() }
+                },
+                onRegister = { name, email, password ->
+                    request {
+                        graph.accounts.signUp(name, email, password)
+                        graph.sync.now()
+                    }
+                },
+                onSignInWithVk = { openBrowser(graph.accounts.vkStartUrl()) },
+                onPrivacy = { openBrowser(siteUrl("privacy")) },
+                onBack = back,
+            )
+        }
+        composable("resetPassword") {
+            ResetPasswordScreen(
+                initialToken = resetTokenArg,
+                busy = busy,
+                error = error,
+                statusMessage = infoMessage,
+                onRequestReset = { email ->
+                    request {
+                        infoMessage = graph.accounts.requestPasswordReset(email)
+                    }
+                },
+                onConfirmReset = { token, newPassword ->
+                    request {
+                        infoMessage = graph.accounts.confirmPasswordReset(token, newPassword)
+                        resetTokenArg = null
+                    }
+                },
+                onBackToSignIn = back,
+            )
+        }
+        composable("settingsStandalone") {
             val status = if (owner == null) null else {
                 val value by remember(owner) { graph.store.status(owner) }.collectAsState(null)
                 value
             }
-            SettingsScreen(graph.language.selected(), login, status, busy, error, chooseLanguage,
-                { request { graph.accounts.signOut() } }, graph.sync::now,
-                { password -> request { graph.accounts.delete(password) } }, { link("account/delete") },
-                { open("signIn") }, back, { link("privacy") })
+            SettingsScreen(
+                selectedLanguage = graph.language.selected(),
+                login = login,
+                status = status,
+                busy = busy,
+                error = error,
+                choose = chooseLanguage,
+                signOut = { request { graph.accounts.signOut() } },
+                syncNow = { graph.sync.now() },
+                delete = { password -> request { graph.accounts.delete(password) } },
+                webDeletion = { openBrowser(siteUrl("account-delete")) },
+                signInAgain = { open("signIn") },
+                back = back,
+                privacy = { openBrowser(siteUrl("privacy")) },
+                appearance = appearance,
+                onThemeMode = { graph.appearance.setMode(it) },
+                onDynamicColor = { graph.appearance.setDynamicColor(it) },
+                deviceProfile = graph.deviceProfile,
+                pendingSuggestionsCount = suggestions?.value?.size ?: 0,
+                onOpenSuggestion = if (owner != null) ({ showSuggestionDialog = true }) else null,
+            )
         }
-        if (owner != null) {
-            composable("sessions") {
-                val online by graph.online.collectAsState(true)
-                val status by remember(owner) { graph.store.status(owner) }.collectAsState(null)
-                var refreshing by remember { mutableStateOf(false) }
-                SessionsScreen(rows(), !login.canSync, { open("signIn") }, { open("new") }, { item ->
-                    val route = if (item.conflict == null && item.payload != null) "details" else "conflict"
-                    open("$route/${Uri.encode(item.id)}")
-                }, { open("settings") }, online, status?.error, refreshing) {
-                    if (online && login.canSync && !refreshing) {
-                        refreshing = true
-                        scope.launch {
-                            try {
-                                graph.sync.refresh()
-                            } finally {
-                                refreshing = false
-                            }
-                        }
-                    }
+        composable("main") {
+            val currentOwner = owner ?: return@composable
+            val status by remember(currentOwner) { graph.store.status(currentOwner) }.collectAsState(null)
+            var refreshingSessions by remember { mutableStateOf(false) }
+            var refreshingExplore by remember { mutableStateOf(false) }
+            val wide = isExpandedWidth()
+
+            LaunchedEffect(selectedTab) {
+                if (selectedTab == MainTab.EXPLORE && publicFeed.isEmpty()) {
+                    refreshingExplore = true
+                    graph.accounts.refreshPublicFeed()
+                    refreshingExplore = false
                 }
             }
-            composable("details/{id}") { entry ->
-                val id = checkNotNull(entry.arguments?.getString("id"))
-                val item = rows().firstOrNull { it.id == id }
-                val content = remember(item?.payload) { item?.content() }
-                if (item != null && content != null && item.conflict == null) {
-                    SessionDetails(content, graph.dictionaries, locale, { open("editor/${Uri.encode(id)}") }, {
-                        request {
-                            val snapshot = graph.store.row(owner, id)
-                            if (snapshot?.payload == item.payload) {
-                                graph.store.save(owner, id, null, snapshot)
-                                graph.sync.now()
-                                back()
+
+            TeaAdaptiveShell(
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                stringResource(selectedTab.labelRes),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    )
+                },
+            ) { contentModifier ->
+                when (selectedTab) {
+                    MainTab.SESSIONS -> {
+                        val listContent: @Composable (Modifier) -> Unit = { listMod ->
+                            Box(listMod) {
+                                SessionsScreen(
+                                    items = rows(),
+                                    needsSignIn = !login.canSync,
+                                    signIn = { open("signIn") },
+                                    newSession = { open("new") },
+                                    open = { item ->
+                                        if (item.conflict != null) {
+                                            open("conflict/${Uri.encode(item.id)}")
+                                        } else if (wide) {
+                                            selectedWideSessionId = item.id
+                                        } else {
+                                            open("session/${Uri.encode(item.id)}")
+                                        }
+                                    },
+                                    settings = { selectedTab = MainTab.SETTINGS },
+                                    online = online,
+                                    syncError = status?.error,
+                                    refreshing = refreshingSessions,
+                                    refresh = {
+                                        if (!refreshingSessions) {
+                                            refreshingSessions = true
+                                            scope.launch {
+                                                try {
+                                                    graph.sync.refresh()
+                                                } finally {
+                                                    refreshingSessions = false
+                                                }
+                                            }
+                                        }
+                                    },
+                                    embedded = true,
+                                    resolveUrl = graph.accounts::resolveMediaUrl,
+                                    dictionaries = graph.dictionaries,
+                                    locale = locale,
+                                )
                             }
                         }
-                    }, back, item)
-                } else if (item != null) {
-                    Page(stringResource(R.string.details), back) { modifier ->
-                        ScrollPage(modifier) {
-                            if (item.conflict != null) {
-                                androidx.compose.material3.Button(onClick = { open("conflict/${Uri.encode(id)}") }) {
-                                    Text(stringResource(R.string.conflict))
+                        if (wide) {
+                            val selectedItem = rows().firstOrNull { it.id == selectedWideSessionId } ?: rows().firstOrNull()
+                            Row(contentModifier) {
+                                listContent(Modifier.weight(0.45f).fillMaxHeight())
+                                VerticalDivider()
+                                Box(Modifier.weight(0.55f).fillMaxHeight()) {
+                                    if (selectedItem != null && selectedItem.content() != null) {
+                                        val selectedPhotos by remember(currentOwner, selectedItem.id) {
+                                            graph.store.photos(currentOwner, selectedItem.id)
+                                        }.collectAsState(emptyList())
+                                        SessionDetails(
+                                            session = selectedItem.content()!!,
+                                            dictionaries = graph.dictionaries,
+                                            locale = locale,
+                                            edit = { open("edit/${Uri.encode(selectedItem.id)}") },
+                                            delete = {
+                                                scope.launch {
+                                                    graph.store.save(currentOwner, selectedItem.id, null)
+                                                    graph.sync.now()
+                                                    selectedWideSessionId = null
+                                                }
+                                            },
+                                            back = { selectedWideSessionId = null },
+                                            item = selectedItem,
+                                            photos = selectedPhotos,
+                                            resolveUrl = graph.accounts::resolveMediaUrl,
+                                            onShare = {
+                                                val target = selectedItem.slug?.takeIf(String::isNotBlank) ?: selectedItem.id
+                                                shareText(siteUrl("blog/$target"))
+                                            },
+                                        )
+                                    }
                                 }
-                            } else Text(stringResource(R.string.deleted_tasting))
+                            }
+                        } else {
+                            listContent(contentModifier)
                         }
                     }
-                } else {
-                    Page(stringResource(R.string.details), back) { modifier ->
-                        ScrollPage(modifier) { Text(stringResource(R.string.deleted_tasting)) }
+                    MainTab.EXPLORE -> {
+                        val exploreList: @Composable (Modifier) -> Unit = { mod ->
+                            ExploreScreen(
+                                items = publicFeed,
+                                dictionaries = graph.dictionaries,
+                                locale = locale,
+                                online = online,
+                                refreshing = refreshingExplore,
+                                resolveUrl = graph.accounts::resolveMediaUrl,
+                                onRefresh = { teaType ->
+                                    if (!refreshingExplore) {
+                                        refreshingExplore = true
+                                        scope.launch {
+                                            try {
+                                                graph.accounts.refreshPublicFeed(teaType)
+                                            } finally {
+                                                refreshingExplore = false
+                                            }
+                                        }
+                                    }
+                                },
+                                onOpen = { row ->
+                                    if (wide) selectedWidePublicId = row.sessionId
+                                    else open("public/${Uri.encode(row.sessionId)}")
+                                },
+                                modifier = mod,
+                            )
+                        }
+                        if (wide) {
+                            val selectedPub = publicFeed.firstOrNull { it.sessionId == selectedWidePublicId } ?: publicFeed.firstOrNull()
+                            Row(contentModifier) {
+                                exploreList(Modifier.weight(0.45f).fillMaxHeight())
+                                VerticalDivider()
+                                Box(Modifier.weight(0.55f).fillMaxHeight()) {
+                                    if (selectedPub != null) {
+                                        PublicDetailLoader(selectedPub, graph, locale, ::siteUrl, shareText) {
+                                            selectedWidePublicId = null
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            exploreList(contentModifier)
+                        }
+                    }
+                    MainTab.SETTINGS -> {
+                        SettingsScreen(
+                            selectedLanguage = graph.language.selected(),
+                            login = login,
+                            status = status,
+                            busy = busy,
+                            error = error,
+                            choose = chooseLanguage,
+                            signOut = { request { graph.accounts.signOut() } },
+                            syncNow = { graph.sync.now() },
+                            delete = { password -> request { graph.accounts.delete(password) } },
+                            webDeletion = { openBrowser(siteUrl("account-delete")) },
+                            signInAgain = { open("signIn") },
+                            back = { selectedTab = MainTab.SESSIONS },
+                            privacy = { openBrowser(siteUrl("privacy")) },
+                            embedded = true,
+                            appearance = appearance,
+                            onThemeMode = { graph.appearance.setMode(it) },
+                            onDynamicColor = { graph.appearance.setDynamicColor(it) },
+                            deviceProfile = graph.deviceProfile,
+                            pendingSuggestionsCount = suggestions?.value?.size ?: 0,
+                            onOpenSuggestion = { showSuggestionDialog = true },
+                        )
                     }
                 }
             }
-            composable("new") {
-                val rows = rows()
-                EditorDestination(graph, owner, null, locale, back, ::request,
-                    remember(rows) { rows.mapNotNull { it.content() } })
+        }
+        composable("public/{id}") { entry ->
+            val id = Uri.decode(entry.arguments?.getString("id").orEmpty())
+            val summary = publicFeed.firstOrNull { it.sessionId == id }
+            if (summary != null) {
+                PublicDetailLoader(summary, graph, locale, ::siteUrl, shareText, back)
+            } else {
+                Page(stringResource(R.string.explore), back) { mod ->
+                    ScrollPage(mod) { Text(stringResource(R.string.explore_empty)) }
+                }
             }
-            composable("editor/{id}") { entry ->
-                val id = checkNotNull(entry.arguments?.getString("id"))
-                val rows = rows()
-                EditorDestination(graph, owner, id, locale, back, ::request,
-                    remember(rows, id) { rows.filterNot { it.id == id }.mapNotNull { it.content() } })
-            }
-            composable("conflict/{id}") { entry ->
-                val id = checkNotNull(entry.arguments?.getString("id"))
-                val conflict = rows().firstOrNull { it.id == id && it.conflict != null }
-                if (conflict != null) {
-                    ConflictScreen(conflict.content(), conflict.siteVersion(), graph.dictionaries, locale, { local ->
-                        request {
-                            graph.store.resolve(owner, id, local)
-                            if (local) graph.sync.now()
+        }
+        composable("new") {
+            val currentOwner = owner ?: return@composable
+            val newId = rememberSaveable { UUID.randomUUID().toString() }
+            val sessionPhotos by remember(currentOwner, newId) {
+                graph.store.photos(currentOwner, newId)
+            }.collectAsState(emptyList())
+            val voiceNotes by remember(currentOwner, newId) {
+                graph.store.voiceNotes(currentOwner, newId)
+            }.collectAsState(emptyList())
+            SessionEditor(
+                initial = SessionContent(),
+                dictionaries = graph.dictionaries,
+                locale = locale,
+                save = { content ->
+                    scope.launch {
+                        graph.store.save(currentOwner, newId, content)
+                        graph.sync.now()
+                        back()
+                    }
+                },
+                delete = null,
+                back = back,
+                history = rows().mapNotNull { it.content() },
+                sessionId = newId,
+                owner = currentOwner,
+                photos = sessionPhotos,
+                resolveUrl = graph.accounts::resolveMediaUrl,
+                onStagePhoto = { kind, file ->
+                    scope.launch { graph.store.stagePhoto(currentOwner, newId, kind, file.absolutePath) }
+                },
+                onRemovePhoto = { kind ->
+                    scope.launch { graph.store.markPhotoRemoved(currentOwner, newId, kind) }
+                },
+                voiceNotes = voiceNotes,
+                online = online,
+                canExtract = login.canSync,
+                onSaveVoiceNote = { note -> scope.launch { graph.store.saveVoiceNote(note) } },
+                onDeleteVoiceNote = { note -> scope.launch { graph.store.deleteVoiceNote(note) } },
+                onExtractVoice = { parts -> graph.accounts.extract(parts) },
+                onSuggestDescriptor = { showSuggestionDialog = true },
+            )
+        }
+        composable("session/{id}") { entry ->
+            val currentOwner = owner ?: return@composable
+            val id = Uri.decode(entry.arguments?.getString("id").orEmpty())
+            val item = rows().firstOrNull { it.id == id }
+            val content = item?.content()
+            val sessionPhotos by remember(currentOwner, id) {
+                graph.store.photos(currentOwner, id)
+            }.collectAsState(emptyList())
+            if (content == null) {
+                Page(stringResource(R.string.details), back) { mod ->
+                    ScrollPage(mod) { Text(stringResource(R.string.deleted_tasting)) }
+                }
+            } else {
+                SessionDetails(
+                    session = content,
+                    dictionaries = graph.dictionaries,
+                    locale = locale,
+                    edit = { open("edit/${Uri.encode(id)}") },
+                    delete = {
+                        scope.launch {
+                            graph.store.save(currentOwner, id, null)
+                            graph.sync.now()
                             back()
                         }
-                    }, back)
-                } else {
-                    Page(stringResource(R.string.conflict), back) {}
-                }
+                    },
+                    back = back,
+                    item = item,
+                    photos = sessionPhotos,
+                    resolveUrl = graph.accounts::resolveMediaUrl,
+                    onShare = {
+                        val target = item.slug?.takeIf(String::isNotBlank) ?: id
+                        shareText(siteUrl("blog/$target"))
+                    },
+                )
             }
         }
+        composable("edit/{id}") { entry ->
+            val currentOwner = owner ?: return@composable
+            val id = Uri.decode(entry.arguments?.getString("id").orEmpty())
+            var loaded by remember(currentOwner, id) { mutableStateOf<SessionRow?>(null) }
+            var ready by remember(currentOwner, id) { mutableStateOf(false) }
+            val sessionPhotos by remember(currentOwner, id) {
+                graph.store.photos(currentOwner, id)
+            }.collectAsState(emptyList())
+            val voiceNotes by remember(currentOwner, id) {
+                graph.store.voiceNotes(currentOwner, id)
+            }.collectAsState(emptyList())
+            LaunchedEffect(currentOwner, id) {
+                loaded = graph.store.row(currentOwner, id)
+                ready = true
+            }
+            val current = loaded
+            if (!ready) {
+                Page(stringResource(R.string.details), back) {}
+            } else if (current?.content() == null) {
+                Page(stringResource(R.string.details), back) { mod ->
+                    ScrollPage(mod) { Text(stringResource(R.string.deleted_tasting)) }
+                }
+            } else {
+                val initialContent = current.content()!!.copy(publicAccess = current.publicAccess)
+                SessionEditor(
+                    initial = initialContent,
+                    dictionaries = graph.dictionaries,
+                    locale = locale,
+                    save = { content ->
+                        scope.launch {
+                            graph.store.save(currentOwner, id, content, editing = current)
+                            graph.sync.now()
+                            back()
+                        }
+                    },
+                    delete = {
+                        scope.launch {
+                            graph.store.save(currentOwner, id, null, editing = current)
+                            graph.sync.now()
+                            nav.popBackStack("main", inclusive = false)
+                        }
+                    },
+                    back = back,
+                    history = rows().mapNotNull { it.content() },
+                    sessionId = id,
+                    owner = currentOwner,
+                    blocked = current.blocked,
+                    photos = sessionPhotos,
+                    resolveUrl = graph.accounts::resolveMediaUrl,
+                    onStagePhoto = { kind, file ->
+                        scope.launch { graph.store.stagePhoto(currentOwner, id, kind, file.absolutePath) }
+                    },
+                    onRemovePhoto = { kind ->
+                        scope.launch { graph.store.markPhotoRemoved(currentOwner, id, kind) }
+                    },
+                    voiceNotes = voiceNotes,
+                    online = online,
+                    canExtract = login.canSync,
+                    onSaveVoiceNote = { note -> scope.launch { graph.store.saveVoiceNote(note) } },
+                    onDeleteVoiceNote = { note -> scope.launch { graph.store.deleteVoiceNote(note) } },
+                    onExtractVoice = { parts -> graph.accounts.extract(parts) },
+                    onSuggestDescriptor = { showSuggestionDialog = true },
+                )
+            }
+        }
+        composable("conflict/{id}") { entry ->
+            val currentOwner = owner ?: return@composable
+            val id = Uri.decode(entry.arguments?.getString("id").orEmpty())
+            val item = rows().firstOrNull { it.id == id }
+            if (item?.conflict == null) {
+                LaunchedEffect(Unit) { back() }
+            } else {
+                ConflictScreen(
+                    mine = item.content(),
+                    site = item.siteVersion(),
+                    dictionaries = graph.dictionaries,
+                    locale = locale,
+                    choose = { keepMine ->
+                        scope.launch {
+                            graph.store.resolve(currentOwner, id, keepMine)
+                            graph.sync.now()
+                            back()
+                        }
+                    },
+                    back = back,
+                )
+            }
+        }
+    }
+
+    if (showSuggestionDialog) {
+        SuggestionDialog(
+            onSubmit = { text ->
+                val sent = graph.accounts.submitSuggestion(text)
+                if (!sent) graph.sync.now()
+                sent
+            },
+            onDismiss = { showSuggestionDialog = false },
+        )
     }
 }
 
-
 @Composable
-private fun EditorDestination(
+private fun PublicDetailLoader(
+    summary: PublicTastingRow,
     graph: AppGraph,
-    owner: String,
-    existingId: String?,
     locale: String,
-    back: () -> Unit,
-    request: (suspend () -> Unit) -> Unit,
-    history: List<SessionContent>,
+    siteUrl: (String) -> String,
+    shareText: (String) -> Unit,
+    onBack: () -> Unit,
 ) {
-    val id = rememberSaveable(existingId) { existingId ?: UUID.randomUUID().toString() }
-    var snapshot by rememberSaveable(id) { mutableStateOf<String?>(null) }
-    var loaded by rememberSaveable(id) { mutableStateOf(existingId == null) }
-    LaunchedEffect(owner, id) {
-        if (!loaded) {
-            snapshot = graph.store.row(owner, id)?.let { format.encodeToString(it) }
-            loaded = true
-        }
+    var detail by remember(summary.sessionId) {
+        mutableStateOf(summary.detailPayload?.let { runCatching { format.decodeFromString<SessionContent>(it) }.getOrNull() })
     }
-    val initial = remember(snapshot) { snapshot?.let { format.decodeFromString<SessionRow>(it) } }
-    if (loaded && (existingId == null || initial?.payload != null)) {
-        fun persist(content: SessionContent?) = request {
-            graph.store.save(owner, id, content, initial)
-            graph.sync.now()
-            back()
-        }
-        SessionEditor(initial?.content() ?: SessionContent(), graph.dictionaries, locale,
-            { persist(it) }, if (existingId == null) null else ({ persist(null) }), back, history)
-    } else if (loaded) {
-        Page(stringResource(R.string.details), back) { modifier ->
-            ScrollPage(modifier) { Text(stringResource(R.string.deleted_tasting)) }
-        }
+    var loading by remember(summary.sessionId) { mutableStateOf(detail == null) }
+    LaunchedEffect(summary.sessionId) {
+        loading = true
+        val loaded = graph.accounts.loadPublicDetail(summary.sessionId)
+        if (loaded != null) detail = loaded
+        loading = false
     }
+    PublicTastingDetailScreen(
+        summary = summary,
+        detail = detail,
+        loading = loading,
+        dictionaries = graph.dictionaries,
+        locale = locale,
+        resolveUrl = graph.accounts::resolveMediaUrl,
+        onShare = {
+            val target = summary.slug?.takeIf(String::isNotBlank) ?: summary.sessionId
+            shareText(siteUrl("blog/$target"))
+        },
+        onBack = onBack,
+    )
 }

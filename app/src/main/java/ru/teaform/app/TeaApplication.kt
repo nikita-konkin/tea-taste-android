@@ -32,6 +32,7 @@ import ru.teaform.app.data.SessionStore
 import ru.teaform.app.data.SyncResult
 import ru.teaform.app.data.TeaDatabase
 import ru.teaform.app.ui.Dictionaries
+import ru.teaform.app.ui.theme.AppAppearance
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -54,6 +55,8 @@ class TeaApplication : Application() {
 /** Owns the database, account, dictionaries, and background work for the app. */
 class AppGraph(context: Context) {
     val language = AppLanguage(context)
+    val appearance = AppAppearance(context)
+    val deviceProfile = DeviceCapabilities.detect(context)
     private val db = TeaDatabase.open(context)
     val store = SessionStore(db)
     private val http = OkHttpClient.Builder()
