@@ -124,7 +124,7 @@ internal fun RegisterScreen(
             ErrorText(error)
             Button(
                 enabled = registrationOpen && !busy,
-                modifier = Modifier.fillMaxWidth().testTag("registerSubmit"),
+                modifier = Modifier.thumb().testTag("registerSubmit"),
                 onClick = {
                     attempted = true
                     if (!invalidName && !invalidEmail && !invalidPassword && !mismatch) {
@@ -137,7 +137,7 @@ internal fun RegisterScreen(
             if (onSignInWithVk != null && registrationOpen) {
                 OutlinedButton(
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("registerVk"),
+                    modifier = Modifier.thumb().testTag("registerVk"),
                     onClick = onSignInWithVk,
                 ) {
                     Text(stringResource(R.string.sign_in_vk))
@@ -207,7 +207,7 @@ internal fun ResetPasswordScreen(
                 ErrorText(error)
                 Button(
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("resetRequestSubmit"),
+                    modifier = Modifier.thumb().testTag("resetRequestSubmit"),
                     onClick = {
                         attempted = true
                         if (!invalidEmail) onRequestReset(email.trim())
@@ -263,7 +263,7 @@ internal fun ResetPasswordScreen(
                     ErrorText(error)
                     Button(
                         enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().testTag("resetConfirmSubmit"),
+                        modifier = Modifier.thumb().testTag("resetConfirmSubmit"),
                         onClick = {
                             attempted = true
                             if (!invalidToken && !invalidPassword && !mismatch) {

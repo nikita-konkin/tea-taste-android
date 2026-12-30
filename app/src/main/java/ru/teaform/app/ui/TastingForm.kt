@@ -30,6 +30,10 @@ internal fun stopwatchText(previous: Long, started: Long, now: Long): String {
     return String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
 
+internal fun stepped(value: String, change: String, minimum: Int, maximum: Int): String =
+    (value.replace(',', '.').toBigDecimalOrNull() ?: BigDecimal.ZERO).add(BigDecimal(change))
+        .coerceIn(BigDecimal(minimum), BigDecimal(maximum)).stripTrailingZeros().toPlainString()
+
 internal fun averageRating(brewings: List<Brewing>): String? {
     val ratings = brewings.filter { it.brewingCount > 0 }.mapNotNull { it.brewingRating?.takeIf { value -> value in 1..10 } }
     if (ratings.isEmpty()) return null

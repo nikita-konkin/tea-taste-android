@@ -4,20 +4,27 @@ import android.content.ComponentName
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.ComponentDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -32,6 +39,8 @@ import org.robolectric.Shadows
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import ru.teaform.app.data.FieldSuggestion
 import ru.teaform.app.data.LoginView
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
@@ -174,7 +183,7 @@ class ScreensTest {
         compose.onNodeWithTag("addAroma").performClick()
         compose.onNodeWithTag("descriptor-0").performClick()
         compose.onNodeWithTag("descriptor-0").performClick()
-        compose.onNodeWithTag("useDescriptor").performScrollTo().performClick()
+        compose.onNodeWithTag("useDescriptor").performClick()
         compose.onNodeWithTag("saveBrewing").performClick()
         compose.onNodeWithTag("saveSession").performClick()
         val root = dictionary.aromas.first()
@@ -244,14 +253,10 @@ class ScreensTest {
     }
 
     @Test(timeout = 40_000) fun `System back closes the descriptor picker before leaving the brewing`() {
-        lateinit var back: OnBackPressedDispatcher
-        compose.setContent {
-            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-            MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) }
-        }
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
         compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
         compose.onNodeWithTag("addAroma").performClick()
-        compose.runOnIdle { back.onBackPressed() }
+        compose.runOnIdle { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag("saveBrewing").assertIsEnabled()
     }
 
@@ -260,6 +265,66 @@ class ScreensTest {
         compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
         compose.onNodeWithTag("saveBrewing").performClick()
         compose.onNodeWithText("Average from brewings: 7").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `Saving a tasting is within reach of the right thumb`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        assertEquals("saveSession is out of reach", true, reachable("saveSession"))
+    }
+
+    @Test(timeout = 40_000) fun `Applying a brewing is within reach of the right thumb`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("addBrewing").performScrollTo().performClick()
+        assertEquals("saveBrewing is out of reach", true, reachable("saveBrewing"))
+    }
+
+    @Test(timeout = 40_000) fun `Using a descriptor is within reach of the right thumb`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("addDryAroma").performScrollTo().performClick()
+        assertEquals("useDescriptor is out of reach", true, reachable("useDescriptor"))
+    }
+
+    @Test(timeout = 40_000) fun `Editing a tasting is within reach of the right thumb`() {
+        compose.setContent { MaterialTheme { SessionDetails(tea("Mountain oolong"), dictionary, "en", {}, {}, {}) } }
+        assertEquals("editSession is out of reach", true, reachable("editSession"))
+    }
+
+    @Test(timeout = 40_000) fun `Starting a tasting is within reach of the right thumb`() {
+        compose.setContent { MaterialTheme { SessionsScreen(emptyList(), false, {}, {}, {}, {}, true, null, false, {}) } }
+        assertEquals("newSession is out of reach", true, reachable("newSession"))
+    }
+
+    @Test(timeout = 40_000) fun `The new tasting button has a name for screen readers`() {
+        compose.setContent { MaterialTheme { SessionsScreen(emptyList(), false, {}, {}, {}, {}, true, null, false, {}) } }
+        compose.onNodeWithContentDescription("New tasting").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `Choosing water puts the keyboard of another field away`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("weight").performScrollTo().performTextInput("5")
+        compose.onNodeWithTag("water").performScrollTo().performClick()
+        compose.onNodeWithTag("weight").assertIsNotFocused()
+    }
+
+    @Test(timeout = 40_000) fun `Accepting voice suggestions is within reach of the right thumb`() {
+        val heard = listOf(FieldSuggestion.HeaderField("header:water", "water", "Evian"))
+        compose.setContent { MaterialTheme { VoiceReviewDialog(heard, null, dictionary, "en", {}, {}) } }
+        assertEquals("acceptAll is out of reach", true, reachable("acceptAll"))
+    }
+
+    @Config(qualifiers = "en-w800dp-h360dp-land")
+    @Test(timeout = 40_000) fun `A low window keeps the save button beside the title`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        assertEquals("saveSession covers the form", true, compose.onNodeWithTag("saveSession").getBoundsInRoot().bottom < 80.dp)
+    }
+
+    @Test(timeout = 40_000) fun `The plus button raises the temperature`() {
+        var saved: SessionContent? = null
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }
+        compose.onNodeWithTag("temperature").performScrollTo().performTextInput("84")
+        compose.onNodeWithTag("temperature-plus").performScrollTo().performClick()
+        compose.onNodeWithTag("saveSession").performClick()
+        assertEquals("85", saved?.header?.get("temperature").fieldText())
     }
 
     @Test(timeout = 40_000) fun `A saved tasting opens in a read only view`() {
@@ -276,5 +341,11 @@ class ScreensTest {
         compose.onNodeWithTag("deleteSession").performScrollTo().performClick()
         compose.onNodeWithText("Delete this tasting?").assertIsDisplayed()
     }
-}
 
+    private fun reachable(tag: String): Boolean {
+        val screen = compose.onAllNodes(isRoot()).onLast().getBoundsInRoot()
+        val button = compose.onNodeWithTag(tag).getBoundsInRoot()
+        return button.height >= 56.dp && button.width >= 120.dp &&
+            screen.right - button.right <= 24.dp && screen.bottom - button.bottom <= 24.dp
+    }
+}
