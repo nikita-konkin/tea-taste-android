@@ -96,6 +96,17 @@ class ScreensTest {
         assertEquals(true, opened)
     }
 
+    @Test(timeout = 40_000) fun `Settings opens a problem report when signed out`() {
+        var opened = false
+        compose.setContent {
+            MaterialTheme {
+                SettingsScreen("", LoginView(null, false), null, false, null, {}, {}, {}, {}, {}, {}, {}, {}, report = { opened = true })
+            }
+        }
+        compose.onNodeWithText("Report a problem").performScrollTo().performClick()
+        assertEquals(true, opened)
+    }
+
     @Test(timeout = 40_000) fun `A tasting name reaches the offline save action`() {
         var saved: SessionContent? = null
         compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }

@@ -18,6 +18,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import ru.teaform.app.BuildConfig
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -93,6 +94,19 @@ class StorageTest {
                     restarted.headers["Cookie"], restarted.headers["X-Locale"],
                     file.readBytes().decodeToString().contains("renewed"),
                 ))
+            }
+        }
+    }
+
+    @Test fun `A request names the app version so the server can refuse old installs`() = runBlocking {
+        withTimeout(30_000) {
+            Logger.getLogger(MockWebServer::class.java.name).level = Level.OFF
+            MockWebServer().use { server ->
+                server.start()
+                server.enqueue(MockResponse(body = """{"changes":[],"cursor":"next"}"""))
+                TeaApi(server.url("/"), OkHttpClient()) { "en" }.changes("c")
+                assertEquals(BuildConfig.VERSION_CODE.toString(),
+                    server.takeRequest(2, TimeUnit.SECONDS)?.headers?.get("X-App-Version"))
             }
         }
     }

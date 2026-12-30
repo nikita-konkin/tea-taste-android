@@ -163,6 +163,16 @@ class SyncTest {
         }
     }
 
+    @Test fun `A refused app version stops sync with the server message and retains the draft`() = runBlocking {
+        withTimeout(30_000) {
+            store.save(owner, id, tea("Pear"))
+            api.push = { throw HttpFailure(426, "Update the app", "update_required") }
+            val result = SyncEngine(store, api).run(owner)
+            assertEquals(listOf(SyncResult.ERROR, "Update the app", tea("Pear")),
+                listOf(result, store.state(owner).error, store.next(owner)?.let { format.decodeFromString<PutBody>(it.body).session }))
+        }
+    }
+
     @Test fun `Sync cannot send another account's edits`() = runBlocking {
         withTimeout(30_000) {
             store.save(owner, id, tea("Pear"))
