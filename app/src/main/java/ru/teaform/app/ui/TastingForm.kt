@@ -1,16 +1,19 @@
 package ru.teaform.app.ui
 
 import ru.teaform.app.data.Brewing
+import ru.teaform.app.data.PublicTastingRow
 import ru.teaform.app.data.PutBody
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.encodePut
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.Normalizer
 import java.util.Locale
 
 internal const val MAX_BREWING_SECONDS = 86_399L
 private const val MAX_SAFE_COUNT = 9_007_199_254_740_991L
+private val ignoredInSearch = Regex("[^\\p{L}\\p{N}]+")
 private val brewingDuration = Regex("(2[0-3]|[01]?[0-9]):([0-5]?[0-9]):([0-5]?[0-9])")
 
 internal fun brewingSeconds(text: String): Long? {
@@ -42,15 +45,41 @@ internal fun frequentPaths(brewings: List<Brewing>, aromas: Boolean, limit: Int 
         .sortedWith(compareByDescending<Map.Entry<List<String>, Int>> { it.value }.thenBy { it.key.joinToString("/") })
         .take(limit).map { it.key }
 
-internal fun visibleSessions(items: List<SessionItem>, query: String, newestFirst: Boolean): List<SessionItem> {
+internal fun frequentValues(history: List<SessionContent>, key: String): List<String> =
+    history.map { it.header[key].fieldText().trim() }.filter(String::isNotEmpty)
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+
+private fun searchable(text: String) =
+    Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(ignoredInSearch, "")
+
+internal fun matching(options: List<Pair<String, String>>, query: String): List<Pair<String, String>> {
+    val term = searchable(query)
+    return options.filter { option -> option.toList().any { searchable(it).contains(term) } }
+}
+
+internal fun visibleTastings(
+    items: List<PublicTastingRow>, query: String, teaType: String?, translated: (String) -> String,
+): List<PublicTastingRow> {
+    val term = searchable(query)
+    return items.filter { row ->
+        (teaType == null || row.teaType == teaType) &&
+            listOfNotNull(row.title, row.teaType, row.teaType?.let(translated), row.author).any { searchable(it).contains(term) }
+    }
+}
+
+internal fun visibleSessions(
+    items: List<SessionItem>, query: String, newestFirst: Boolean,
+    translated: (String, String) -> String = { _, value -> value },
+): List<SessionItem> {
     val order = compareBy<SessionItem> { it.createdAt }.thenBy { it.sequence }
-    val term = query.trim()
+    val term = searchable(query)
     return items.filter {
         if (term.isEmpty()) true
         else {
             val header = (it.content() ?: it.siteVersion())?.header
             listOf("nameRU", "type", "country", "shop", "description").any { key ->
-                header?.get(key).fieldText().contains(term, ignoreCase = true)
+                val value = header?.get(key).fieldText()
+                listOf(value, translated(key, value)).any { searchable(it).contains(term) }
             }
         }
     }.sortedWith(compareBy<SessionItem> { it.createdAt == null }.then(if (newestFirst) order.reversed() else order))

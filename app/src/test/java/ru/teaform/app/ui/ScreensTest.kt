@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -120,6 +123,48 @@ class ScreensTest {
         compose.onNodeWithTag("weight").performScrollTo().performTextInput("51")
         compose.onNodeWithTag("saveSession").performClick()
         compose.onAllNodesWithText("Check the value for Weight (g)").assertCountEquals(2)
+    }
+
+    @Test(timeout = 40_000) fun `Water offers known brands to a taster without history`() {
+        var saved: SessionContent? = null
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }
+        compose.onNodeWithTag("water").performScrollTo().performClick()
+        compose.onNodeWithTag("searchOptions").performTextInput("evi")
+        compose.onNodeWithText("Evian").performClick()
+        compose.onNodeWithTag("saveSession").performClick()
+        assertEquals("Evian", saved?.header?.get("water").fieldText())
+    }
+
+    @Test(timeout = 40_000) fun `Water used before is offered without typing`() {
+        val history = listOf(SessionContent(buildJsonObject { put("water", "Mountain spring 7") }))
+        compose.setContent {
+            MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}, history = history) }
+        }
+        compose.onNodeWithTag("water").performScrollTo().performClick()
+        compose.onNodeWithText("Mountain spring 7").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `Teaware missing from the list can still be entered`() {
+        var saved: SessionContent? = null
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", { saved = it }, null, {}) } }
+        compose.onNodeWithTag("teaware").performScrollTo().performClick()
+        compose.onNodeWithTag("searchOptions").performTextInput(" Wooden bowl ")
+        compose.onNodeWithTag("ownValue").performClick()
+        compose.onNodeWithTag("saveSession").performClick()
+        assertEquals("Wooden bowl", saved?.header?.get("teaware").fieldText())
+    }
+
+    @Test(timeout = 40_000) fun `A value longer than the site accepts cannot be entered`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("shop").performScrollTo().performClick()
+        compose.onNodeWithTag("searchOptions").performTextInput("茶".repeat(61))
+        compose.onAllNodesWithTag("ownValue").assertCountEquals(0)
+    }
+
+    @Test(timeout = 40_000) fun `The tea name offers known teas while typing`() {
+        compose.setContent { MaterialTheme { SessionEditor(SessionContent(), dictionary, "en", {}, null, {}) } }
+        compose.onNodeWithTag("nameRU").performTextInput("да хун")
+        compose.onNodeWithTag("suggestion-0").assertIsDisplayed()
     }
 
     @Test(timeout = 40_000) fun `A brewing saves a descriptor using the site's stored value`() {

@@ -75,6 +75,7 @@ data class Dictionaries(
     val brewingFields: Map<String, FieldRules>,
     val fieldLabels: Map<String, String?>,
     val labels: Map<String, Map<String, String>>,
+    val suggestions: Map<String, List<String>> = emptyMap(),
 ) {
     val aromas get() = descriptors.aromas
     val tastes get() = descriptors.tastes
@@ -89,8 +90,11 @@ data class Dictionaries(
         path.joinToString(" / ") { descriptors.translations[it]?.get(locale) ?: it }
 
     fun choices(field: String, locale: String): List<Pair<String, String>> =
-        if (field == "type") teaTypes.map { it.value to it.display(locale) }
-        else options[field].orEmpty().keys.map { it to option(field, it, locale) }
+        when (field) {
+            "type" -> teaTypes.map { it.value to it.display(locale) }
+            in suggestions -> suggestions.getValue(field).map { it to it }
+            else -> options[field].orEmpty().keys.map { it to option(field, it, locale) }
+        }
 
     fun searchDescriptors(aroma: Boolean, locale: String, query: String): List<List<String>> {
         val groups = if (aroma) aromas else tastes
