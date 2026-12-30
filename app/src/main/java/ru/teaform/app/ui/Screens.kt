@@ -127,6 +127,7 @@ internal fun ErrorText(error: String?) {
     val text = when (error) {
         "network_error" -> stringResource(R.string.network_error)
         "invalid_response" -> stringResource(R.string.invalid_response)
+        "vk_failed" -> stringResource(R.string.vk_auth_failed)
         else -> error.trim().removeSuffix(".")
     }
     Text(text, color = MaterialTheme.colorScheme.error)

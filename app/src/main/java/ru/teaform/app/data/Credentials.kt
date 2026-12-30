@@ -12,6 +12,9 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -81,6 +84,22 @@ class EncryptedLoginStorage(private val file: File, private val key: () -> Secre
             }.generateKey()
         }
     }
+}
+
+/** Keeps the secret of one VK sign-in so only the phone that started it can finish it. */
+class VkAttempt(private val file: File) {
+
+    @Synchronized
+    fun challenge(): String {
+        val verifier = encoded(ByteArray(32).also(SecureRandom()::nextBytes))
+        file.writeText(verifier)
+        return encoded(MessageDigest.getInstance("SHA-256").digest(verifier.encodeToByteArray()))
+    }
+
+    @Synchronized
+    fun verifier(): String? = file.takeIf(File::isFile)?.readText()?.also { check(file.delete()) }
+
+    private fun encoded(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }
 
 class JwtJar(

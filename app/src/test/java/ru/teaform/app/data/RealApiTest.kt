@@ -24,6 +24,7 @@ import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.net.ConnectException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -49,10 +50,12 @@ class RealApiTest {
             if (offline.get()) throw ConnectException("offline")
             chain.proceed(chain.request())
         }.build()
-        repository = AccountRepository(base, connection, { "en" }, MemoryLogin(phoneLogin), store)
+        repository = AccountRepository(base, connection, { "en" }, MemoryLogin(phoneLogin), store, vk())
     }
 
     @After fun close() = db.close()
+
+    private fun vk() = VkAttempt(File.createTempFile("vk-attempt", null))
 
     @Test fun `An offline tasting appears through the site endpoints with its descriptors`() = scenario {
         val content = tea("Mountain oolong").copy(brewings = listOf(
@@ -127,7 +130,7 @@ class RealApiTest {
     @Test fun `A remotely revoked cookie pauses sync and preserves the draft`() = scenario {
         val credentials = signUp()
         val storage = MemoryLogin()
-        val accountRepository = AccountRepository(base, http, { "en" }, storage, store)
+        val accountRepository = AccountRepository(base, http, { "en" }, storage, store, vk())
         val owner = accountRepository.signIn(credentials, password).id
         store.save(owner, id, tea("Still on the phone"))
         val revoked = http.newBuilder().cookieJar(JwtJar(base, storage.read().cookie)).build()
@@ -140,7 +143,7 @@ class RealApiTest {
     @Test fun `Deleting my account removes its cookie and drafts`() = scenario {
         val email = signUp()
         val storage = MemoryLogin()
-        val accountRepository = AccountRepository(base, http, { "en" }, storage, store)
+        val accountRepository = AccountRepository(base, http, { "en" }, storage, store, vk())
         val account = accountRepository.signIn(email, password)
         store.save(account.id, id, tea("Local only"))
         accountRepository.delete(password)
