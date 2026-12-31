@@ -94,7 +94,7 @@ data class UploadedVoice(val url: String, val duration: Double = 0.0)
 data class SuggestionRequest(val text: String)
 
 @Serializable
-data class VkExchangeRequest(val code: String)
+data class VkExchangeRequest(val code: String, val verifier: String)
 
 @Serializable
 data class ExtractPart(val brewingNumber: Int, val whole: Boolean = false, val transcript: String)

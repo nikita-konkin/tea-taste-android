@@ -18,6 +18,7 @@ class AccountRepository(
     private val locale: () -> String,
     private val storage: LoginStorage,
     private val store: SessionStore,
+    private val vk: VkAttempt,
 ) {
     private val gate = Mutex()
     @Volatile private var stored = storage.read()
@@ -36,7 +37,7 @@ class AccountRepository(
     private fun publicApi() = TeaApi(base, http, locale)
     private fun api(jar: JwtJar) = TeaApi(base, http.newBuilder().cookieJar(jar).build(), locale)
 
-    fun vkStartUrl(): String = publicApi().vkStartUrl()
+    suspend fun vkStartUrl(): String = withContext(Dispatchers.IO) { publicApi().vkStartUrl(vk.challenge()) }
     fun resolveMediaUrl(path: String): String = publicApi().resolveMediaUrl(path)
 
     suspend fun signIn(email: String, password: String) = serialized {
@@ -72,9 +73,10 @@ class AccountRepository(
     }
 
     suspend fun signInWithVkCode(code: String) = serialized {
+        val verifier = vk.verifier() ?: throw HttpFailure(401, "vk_failed")
         completeErasure()
         var candidate: String? = null
-        val account = api(JwtJar(base, persist = { candidate = it })).exchangeVkCode(code)
+        val account = api(JwtJar(base, persist = { candidate = it })).exchangeVkCode(code, verifier)
         checkNotNull(candidate)
         set(StoredLogin(account, candidate))
         account

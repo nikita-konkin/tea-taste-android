@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        parseDeepLink(intent)?.let { deepLinks.value = it }
+        if (savedInstanceState == null) parseDeepLink(intent)?.let { deepLinks.value = it }
         val graph = (application as TeaApplication).graph
         setContent {
             val appearance by graph.appearance.state.collectAsState()
@@ -271,7 +271,7 @@ private fun Navigation(
                 settings = { open("settingsStandalone") },
                 privacy = { openBrowser(siteUrl("privacy")) },
                 back = back.takeIf { owner != null },
-                signInWithVk = { openBrowser(graph.accounts.vkStartUrl()) },
+                signInWithVk = { request { openBrowser(graph.accounts.vkStartUrl()) } },
             )
         }
         composable("register") {
@@ -288,7 +288,7 @@ private fun Navigation(
                         graph.sync.now()
                     }
                 },
-                onSignInWithVk = { openBrowser(graph.accounts.vkStartUrl()) },
+                onSignInWithVk = { request { openBrowser(graph.accounts.vkStartUrl()) } },
                 onPrivacy = { openBrowser(siteUrl("privacy")) },
                 onBack = back,
             )

@@ -170,8 +170,8 @@ class TeaApi(private val base: HttpUrl, private val client: OkHttpClient, privat
         return format.decodeFromString<MessageAnswer>(reply.body).message
     }
 
-    suspend fun exchangeVkCode(code: String): Account {
-        val answer = send("POST", endpoint("auth", "vk", "exchange"), format.encodeToString(VkExchangeRequest(code)))
+    suspend fun exchangeVkCode(code: String, verifier: String): Account {
+        val answer = send("POST", endpoint("auth", "vk", "exchange"), format.encodeToString(VkExchangeRequest(code, verifier)))
         if (!format.decodeFromString<Answer>(answer.body).ok) throw HttpFailure(400, "invalid_response")
         val profile = format.decodeFromString<Profile>(send("GET", endpoint("profile", "me")).body).data
         return Account(profile._id, profile.email)
@@ -186,9 +186,10 @@ class TeaApi(private val base: HttpUrl, private val client: OkHttpClient, privat
         if (!format.decodeFromString<Answer>(reply.body).ok) throw HttpFailure(400, "invalid_response")
     }
 
-    fun vkStartUrl(): String = endpoint("auth", "vk").newBuilder()
+    fun vkStartUrl(challenge: String): String = endpoint("auth", "vk").newBuilder()
         .addQueryParameter("locale", locale())
         .addQueryParameter("returnTo", "app")
+        .addQueryParameter("challenge", challenge)
         .build()
         .toString()
 

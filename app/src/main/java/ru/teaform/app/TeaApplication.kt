@@ -32,6 +32,7 @@ import ru.teaform.app.data.ModelManager
 import ru.teaform.app.data.SessionStore
 import ru.teaform.app.data.SyncResult
 import ru.teaform.app.data.TeaDatabase
+import ru.teaform.app.data.VkAttempt
 import ru.teaform.app.ui.Dictionaries
 import ru.teaform.app.ui.theme.AppAppearance
 import java.io.File
@@ -68,6 +69,7 @@ class AppGraph(context: Context) {
     val accounts = AccountRepository(
         BuildConfig.API_URL.toHttpUrl(), http, language::apiLanguage,
         EncryptedLoginStorage(File(context.noBackupFilesDir, "login.aes")), store,
+        VkAttempt(File(context.noBackupFilesDir, "vk-attempt")),
     )
     val models = ModelManager(context, BuildConfig.API_URL.toHttpUrl(), http)
     val dictionaries = Dictionaries.load(context)
