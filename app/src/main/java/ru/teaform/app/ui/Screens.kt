@@ -232,7 +232,9 @@ internal fun SessionsScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
-    val filtered = remember(items, query, newestFirst) { visibleSessions(items, query, newestFirst) }
+    val filtered = remember(items, query, newestFirst, dictionaries, locale) {
+        visibleSessions(items, query, newestFirst) { key, value -> dictionaries?.option(key, value, locale) ?: value }
+    }
 
     val body: @Composable (Modifier) -> Unit = { modifier ->
         PullToRefreshBox(refreshing, refresh, modifier.fillMaxSize()) {

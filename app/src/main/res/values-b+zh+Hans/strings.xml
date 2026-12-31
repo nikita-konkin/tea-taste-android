@@ -71,6 +71,7 @@
     <string name="stop_timer">停止计时</string>
     <string name="search_options">搜索选项</string>
     <string name="search_descriptors">搜索风味描述词</string>
+    <string name="use_own_value">使用“%1$s”</string>
     <string name="no_options">未找到匹配项</string>
     <string name="frequent_descriptors">常用描述词</string>
     <string name="remove_descriptor">移除%1$s</string>

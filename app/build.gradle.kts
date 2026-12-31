@@ -121,8 +121,11 @@ dependencies {
 
 val verifyDictionaries = tasks.register<Exec>("verifyDictionaries") {
     val api = rootProject.layout.projectDirectory.dir("../tea-taste-api")
-    onlyIf("sibling API repository exists") { api.asFile.resolve(".git").exists() }
-    commandLine("node", rootProject.file("tools/export-app-data.cjs"), api.asFile, "--check")
+    val site = rootProject.layout.projectDirectory.dir("../tea-taste-frontend")
+    onlyIf("sibling API and site repositories exist") {
+        listOf(api, site).all { it.asFile.resolve(".git").exists() }
+    }
+    commandLine("node", rootProject.file("tools/export-app-data.cjs"), api.asFile, "--site=${site.asFile}", "--check")
 }
 
 tasks.named("check") { dependsOn(verifyDictionaries) }

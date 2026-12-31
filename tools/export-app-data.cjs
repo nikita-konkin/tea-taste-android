@@ -5,14 +5,16 @@ const vm = require('node:vm');
 
 const args = process.argv.slice(2);
 const repo = args.find(arg => !arg.startsWith('--')) || path.join(__dirname, '../../tea-taste-api');
+const value = name => args.find(arg => arg.startsWith('--' + name + '='))?.slice(name.length + 3);
+const site = value('site') || path.join(__dirname, '../../tea-taste-frontend');
 const check = args.includes('--check');
-const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
+const git = (folder, ...args) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8' });
 const out = path.join(__dirname, '../app/src/main/assets/site-form.json');
 const bundled = check ? readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : null;
-const ref = args.find(arg => arg.startsWith('--ref='))?.slice('--ref='.length)
-  || (check ? JSON.parse(bundled).sourceCommit : 'main');
-const commit = git('rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim();
-const atCommit = file => git('show', commit + ':' + file);
+const resolved = (folder, ref) => git(folder, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim();
+const commit = resolved(repo, value('ref') || (check ? JSON.parse(bundled).sourceCommit : 'main'));
+const siteCommit = resolved(site, value('site-ref') || (check ? JSON.parse(bundled).siteCommit : 'main'));
+const atCommit = file => git(repo, 'show', commit + ':' + file);
 const source = name => atCommit('utils/' + name);
 const exportsByName = {};
 const dependencies = new Set(['teaTypes', 'options', 'locale', 'messages']);
@@ -69,6 +71,13 @@ function limits(route, keys) {
   }));
 }
 
+const siteForm = git(site, 'show', siteCommit + ':src/components/TeaFormStage1.jsx');
+function listed(name) {
+  const list = siteForm.match(new RegExp('^(?:export )?const ' + name + ' = (\\[[\\s\\S]*?^\\]);', 'm'));
+  if (!list) throw Error('Site list changed: ' + name);
+  return vm.runInNewContext(list[1], {}, {timeout: 1000}).map(option => option.label);
+}
+
 const fieldLabels = {
   nameRU: null,
   country: 'tasting.country',
@@ -93,12 +102,22 @@ const keys = new Set([...Object.values(fieldLabels), 'tasting.dryAroma', 'tastin
   'tasting.steepTime', 'tasting.aroma', 'tasting.taste', 'unit.gram', 'unit.ml']);
 const labels = Object.fromEntries(Object.entries(load('messages').messages).map(([locale, messages]) =>
   [locale, Object.fromEntries(Object.entries(messages).filter(([key]) => keys.has(key)))]));
+const fields = limits('teaforms', Object.keys(fieldLabels));
+const suggestions = Object.fromEntries(Object.entries({
+  nameRU: ['teaNamesChina', 'teaNamesRetail'],
+  shop: ['teaShopOptions'],
+  water: ['waterBrandOptions'],
+}).map(([field, lists]) =>
+  // The API rejects longer values, so the app must not offer them.
+  [field, [...new Set(lists.flatMap(listed))].filter(label => label.length <= fields[field].max)]));
 const bundling = {
   sourceCommit: commit,
+  siteCommit,
   teaTypes: teaTypes.teaTypeSlugs,
   options: { country: options.COUNTRIES, teaware: options.TEAWARE, brewingtype: options.BREWING },
+  suggestions,
   descriptors: { translations: load('descriptors').DESCRIPTORS, aromas: tree('aroma'), tastes: tree('taste') },
-  fields: limits('teaforms', Object.keys(fieldLabels)),
+  fields,
   brewingFields: limits('brewings', ['brewingTime', 'brewingRating', 'description']),
   aromaFields: limits('aromas', ['aromaStage1', 'aromaStage2', 'aromaStage3']),
   tasteFields: limits('tastes', ['tasteStage1', 'tasteStage2', 'tasteStage3']),
@@ -113,10 +132,10 @@ const bundling = {
 const json = JSON.stringify(bundling, null, 2) + '\n';
 if (check) {
   if (bundled !== json) {
-    throw Error('Bundled site-form.json differs from API commit ' + commit);
+    throw Error('Bundled site-form.json differs from API commit ' + commit + ' and site commit ' + siteCommit);
   }
 } else {
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, json);
 }
-console.log('TeaForm dictionaries ' + (check ? 'verified against' : 'generated from') + ' API commit ' + commit);
+console.log('TeaForm dictionaries ' + (check ? 'verified against' : 'generated from') + ' API commit ' + commit + ' and site commit ' + siteCommit);

@@ -1,9 +1,12 @@
 package ru.teaform.app.ui
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import ru.teaform.app.data.Aroma
 import ru.teaform.app.data.Brewing
+import ru.teaform.app.data.PublicTastingRow
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.encodeContent
@@ -65,6 +68,36 @@ class TastingFormTest {
         assertEquals(listOf("old", "new"), visibleSessions(rows, "OOLONG", newestFirst = false).map { it.id })
     }
 
+    @Test fun `Session search finds a tea type by its translated name`() {
+        val rows = listOf(
+            SessionItem("green", encodeContent(SessionContent(buildJsonObject { put("type", "Зелёный") })), false, null, null),
+            SessionItem("other", encodeContent(tea("Smoky")), false, null, null),
+        )
+        val translate = { key: String, value: String -> if (key == "type" && value == "Зелёный") "Green tea" else value }
+        assertEquals(listOf("green"), visibleSessions(rows, "green T", newestFirst = true, translate).map { it.id })
+    }
+
+    @Test fun `Site search finds a tea type by its translated name`() {
+        val rows = listOf(published("green", "Зелёный"), published("black", "Чёрный"))
+        val translate = { value: String -> if (value == "Зелёный") "Green tea" else "Black tea" }
+        assertEquals(listOf("green"), visibleTastings(rows, "GREEN", null, translate).map { it.sessionId })
+    }
+
+    @Test fun `Values used most often are suggested first`() {
+        val history = listOf("Tap", "Spring", "", "Spring").map { SessionContent(buildJsonObject { put("water", it) }) }
+        assertEquals(listOf("Spring", "Tap"), frequentValues(history, "water"))
+    }
+
+    @Test fun `Option search ignores case punctuation and the letter yo`() {
+        val options = listOf("Леденёв" to "Леденёв", "S.Pellegrino" to "S.Pellegrino")
+        assertEquals(options.take(1), matching(options, "ЛЕДЕНЕВ"))
+    }
+
+    @Test fun `Option search keeps Chinese letters`() {
+        val options = listOf("Китай" to "中国", "Индия" to "印度")
+        assertEquals(options.take(1), matching(options, "中"))
+    }
+
     @Test fun `Imported tastings without dates can sort by server sequence`() {
         val rows = listOf("older" to 1L, "newer" to 2L).map { (id, sequence) ->
             SessionItem(id, null, false, null, null, sequence = sequence)
@@ -76,4 +109,7 @@ class TastingFormTest {
         val brews = List(20) { Brewing(it + 1L, description = "茶".repeat(2000)) }
         assertEquals(false, fitsSyncRequest(SessionContent(brewings = brews)))
     }
+
+    private fun published(id: String, type: String) =
+        PublicTastingRow(sessionId = id, title = "Tasting", teaType = type, payload = "{}")
 }

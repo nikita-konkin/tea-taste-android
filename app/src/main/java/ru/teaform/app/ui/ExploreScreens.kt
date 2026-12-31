@@ -68,14 +68,8 @@ internal fun ExploreScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
     val teaTypes = remember(dictionaries, locale) { dictionaries.choices("type", locale) }
-    val visible = remember(items, query, selectedType) {
-        val term = query.trim()
-        items.filter { row ->
-            (selectedType == null || row.teaType == selectedType) &&
-                (term.isEmpty() || row.title.contains(term, ignoreCase = true) ||
-                    row.teaType.orEmpty().contains(term, ignoreCase = true) ||
-                    row.author.orEmpty().contains(term, ignoreCase = true))
-        }
+    val visible = remember(items, query, selectedType, dictionaries, locale) {
+        visibleTastings(items, query, selectedType) { dictionaries.option("type", it, locale) }
     }
 
     PullToRefreshBox(

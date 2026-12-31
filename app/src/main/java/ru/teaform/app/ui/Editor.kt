@@ -5,11 +5,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -23,6 +28,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -232,17 +239,17 @@ internal fun SessionEditor(
                 }
                 val label = headerLabel(key, dictionaries, locale)
                 val value = draft.header[key].fieldText()
-                val choices = dictionaries.choices(key, locale)
+                val options = remember(history, key, locale) {
+                    val used = frequentValues(history, key).map { it to dictionaries.option(key, it, locale) }
+                    dictionaries.choices(key, locale).let { choices -> if (choices.isEmpty()) choices else (used + choices).distinct() }
+                }
                 val change: (String) -> Unit = { text ->
                     update(draft.copy(header = JsonObject(draft.header + (key to JsonPrimitive(text)))))
                     if (checkedField == key) checkedField = null
                 }
                 when {
-                    key in setOf("nameRU", "shop", "water") -> HistoryField(
-                        key, label, value, change, rules, checkedField == key,
-                        remember(history, key) { history.map { it.header[key].fieldText() }.filter(String::isNotBlank).distinct() },
-                    )
-                    choices.isNotEmpty() -> ChoiceField(label, value, dictionaries.option(key, value, locale), choices, change)
+                    key == "nameRU" -> SuggestedField(key, label, value, change, rules, checkedField == key, options)
+                    options.isNotEmpty() -> ChoiceField(key, label, value, change, rules, checkedField == key, options)
                     else -> {
                         EditorField(key, label, value, change, rules, error = checkedField == key)
                         entryMaximum[key]?.let { maximum ->
@@ -364,14 +371,20 @@ private fun EditorField(
 }
 
 @Composable
-private fun HistoryField(
+private fun SuggestedField(
     key: String, label: String, value: String, change: (String) -> Unit, rules: FieldRules,
-    error: Boolean, history: List<String>,
+    error: Boolean, options: List<Pair<String, String>>,
 ) {
     var focused by remember { mutableStateOf(false) }
-    EditorField(key, label, value, change, rules, Modifier.onFocusChanged { focused = it.isFocused }, error = error)
-    if (focused) history.filter { it != value && it.contains(value.trim(), ignoreCase = true) }.take(4).forEach { option ->
-        TextButton(onClick = { change(option) }, modifier = Modifier.fillMaxWidth()) { Text(option) }
+    val shown = if (focused) matching(options, value).filter { it.first != value }.take(4) else emptyList()
+    val requester = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(shown, keyboard) { if (shown.isNotEmpty()) requester.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(requester)) {
+        EditorField(key, label, value, change, rules, Modifier.onFocusChanged { focused = it.isFocused }, error = error)
+        shown.forEachIndexed { index, (option, title) ->
+            OptionRow(title, Modifier.testTag("suggestion-$index")) { change(option) }
+        }
     }
 }
 
@@ -391,50 +404,50 @@ private fun ValueSlider(label: String, value: String, min: Int, max: Int, change
 }
 
 @Composable
-private fun ChoiceField(label: String, value: String, display: String, choices: List<Pair<String, String>>, change: (String) -> Unit) {
+private fun ChoiceField(
+    key: String, label: String, value: String, change: (String) -> Unit, rules: FieldRules,
+    error: Boolean, options: List<Pair<String, String>>,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
+    val listed = options.firstOrNull { it.first == value }
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(onClick = {
-            query = ""
-            open = true
-        }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }) {
-            Text(display.ifEmpty { stringResource(R.string.select_option) })
+        OutlinedButton(onClick = { open = true },
+            modifier = Modifier.fillMaxWidth().testTag(key).semantics { contentDescription = label }) {
+            Text(listed?.second ?: value.ifEmpty { stringResource(R.string.select_option) })
         }
+        if (error) ErrorText(stringResource(R.string.invalid_value, label))
     }
-    if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(label) },
-            text = {
-                Column {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(stringResource(R.string.search_options)) })
-                    val matching = choices.filter { (raw, title) ->
-                        title.contains(query.trim(), ignoreCase = true) || raw.contains(query.trim(), ignoreCase = true)
-                    }
-                    if (matching.isEmpty()) Text(stringResource(R.string.no_options))
-                    LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                        itemsIndexed(matching) { _, (raw, translated) ->
-                            TextButton(onClick = {
-                                change(raw)
-                                open = false
-                            }) { Text(translated) }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                if (value.isNotEmpty()) {
-                    TextButton(onClick = {
-                        change("")
-                        open = false
-                    }) { Text(stringResource(R.string.clear)) }
-                }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
-        )
+    if (open) ChoicePicker(label, value, rules, options, { open = false }) {
+        change(it)
+        open = false
+    }
+}
+
+@Composable
+private fun ChoicePicker(
+    label: String, value: String, rules: FieldRules, options: List<Pair<String, String>>,
+    close: () -> Unit, choose: (String) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf(value.takeIf { own -> options.none { it.first == own } }.orEmpty()) }
+    val found = remember(options, query) { matching(options, query) }
+    val own = query.trim()
+    val usable = own.isNotEmpty() && runCatching { rules.parse(own) }.isSuccess &&
+        options.none { option -> option.toList().any { it.equals(own, ignoreCase = true) } }
+    PickerSheet(label, close) {
+        if (found.isEmpty() && !usable) Text(stringResource(R.string.no_options))
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(found) { (raw, title) -> OptionRow(title) { choose(raw) } }
+        }
+        if (usable) OptionRow(stringResource(R.string.use_own_value, own), Modifier.testTag("ownValue")) { choose(own) }
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("searchOptions"), singleLine = true,
+            label = { Text(stringResource(R.string.search_options)) })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { choose("") }, enabled = value.isNotEmpty(), modifier = Modifier.heightIn(min = THUMB_HEIGHT)) {
+                Text(stringResource(R.string.clear))
+            }
+            TextButton(onClick = close, modifier = Modifier.heightIn(min = THUMB_HEIGHT)) { Text(stringResource(R.string.cancel)) }
+        }
     }
 }
 

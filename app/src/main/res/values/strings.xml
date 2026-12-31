@@ -72,6 +72,7 @@
     <string name="stop_timer">Остановить таймер</string>
     <string name="search_options">Поиск по списку</string>
     <string name="search_descriptors">Поиск дескрипторов</string>
+    <string name="use_own_value">Использовать «%1$s»</string>
     <string name="no_options">Ничего не найдено</string>
     <string name="frequent_descriptors">Часто используемые</string>
     <string name="remove_descriptor">Удалить «%1$s»</string>
