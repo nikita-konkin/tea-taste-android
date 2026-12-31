@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -17,9 +18,14 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -182,15 +190,14 @@ internal fun SessionEditor(
     Page(
         stringResource(if (delete == null) R.string.new_session else R.string.details),
         tryBack,
-        actions = {
-            TextButton(onClick = commit, enabled = !committing, modifier = Modifier.testTag("saveSession")) {
-                Text(stringResource(R.string.save))
-            }
-        },
+        action = MainAction(
+            stringResource(R.string.save), "saveSession", enabled = !committing,
+            error = checkedField?.let { stringResource(R.string.invalid_value, headerLabel(it, dictionaries, locale)) }
+                ?: if (oversized) stringResource(R.string.tasting_too_large) else null,
+            run = commit,
+        ),
     ) { modifier ->
         ScrollPage(modifier, scroll) {
-            checkedField?.let { ErrorText(stringResource(R.string.invalid_value, headerLabel(it, dictionaries, locale))) }
-            if (oversized) ErrorText(stringResource(R.string.tasting_too_large))
             if (onStagePhoto != null) {
                 Section(stringResource(R.string.photos_section))
                 PhotoSlotStrip(
@@ -253,11 +260,10 @@ internal fun SessionEditor(
                     else -> {
                         EditorField(key, label, value, change, rules, error = checkedField == key)
                         entryMaximum[key]?.let { maximum ->
-                            val increments = when (key) {
-                                "price" -> 10
-                                else -> 1
-                            }
-                            ValueSlider(label, value, 0, maximum, change, increments)
+                            ValueSlider(
+                                key, label, value, 0, maximum, change,
+                                increments = if (key == "price") 10 else 1, step = if (key == "volume") "10" else "1",
+                            )
                         }
                     }
                 }
@@ -272,7 +278,7 @@ internal fun SessionEditor(
             val rating = if (automaticRating) suggestedRating.orEmpty() else draft.header[ratingKey].fieldText()
             EditorField(ratingKey, ratingLabel, rating, changeRating, dictionaries.fields.getValue(ratingKey),
                 error = checkedField == ratingKey)
-            ValueSlider(ratingLabel, rating, 1, 10, changeRating, increments = 10)
+            ValueSlider(ratingKey, ratingLabel, rating, 1, 10, changeRating, increments = 10, step = "0.5")
             if (suggestedRating != null) {
                 val localizedRating = java.text.NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0])
                     .format(suggestedRating.toDouble())
@@ -286,7 +292,7 @@ internal fun SessionEditor(
             HorizontalDivider()
             Section(stringResource(R.string.brewing_section))
             draft.brewings.filter { it.brewingCount != 0L }.sortedBy { it.brewingCount }.forEach { brew ->
-                OutlinedButton(onClick = { editingBrew = brew.brewingCount }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { editingBrew = brew.brewingCount }, modifier = Modifier.thumb()) {
                     Column {
                         Text(dictionaries.label("tasting.steep", locale).replace("{n}", brew.brewingCount.toString()))
                         val summary = listOfNotNull(
@@ -296,7 +302,7 @@ internal fun SessionEditor(
                     }
                 }
             }
-            Button(onClick = { addingBrew = true }, modifier = Modifier.testTag("addBrewing")) {
+            Button(onClick = { addingBrew = true }, modifier = Modifier.thumb().testTag("addBrewing")) {
                 Text(stringResource(R.string.add_brewing))
             }
             HorizontalDivider()
@@ -389,18 +395,34 @@ private fun SuggestedField(
 }
 
 @Composable
-private fun ValueSlider(label: String, value: String, min: Int, max: Int, change: (String) -> Unit, increments: Int = 1) {
+private fun ValueSlider(
+    key: String, label: String, value: String, min: Int, max: Int, change: (String) -> Unit,
+    increments: Int = 1, step: String = "1",
+) {
     val number = value.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
-    Slider(
-        value = number?.coerceIn(min.toFloat(), max.toFloat()) ?: min.toFloat(),
-        onValueChange = {
-            val units = (it * increments).roundToInt()
-            change(BigDecimal(units).divide(BigDecimal(increments)).toPlainString())
-        },
-        valueRange = min.toFloat()..max.toFloat(),
-        steps = if (increments == 1 && max - min <= 10) max - min - 1 else 0,
-        modifier = Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = label },
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepButton(Icons.Rounded.Remove, stringResource(R.string.decrease_value, label), "$key-minus",
+            enabled = number != null && number > min) { change(stepped(value, "-$step", min, max)) }
+        Slider(
+            value = number?.coerceIn(min.toFloat(), max.toFloat()) ?: min.toFloat(),
+            onValueChange = {
+                val units = (it * increments).roundToInt()
+                change(BigDecimal(units).divide(BigDecimal(increments)).toPlainString())
+            },
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = if (increments == 1 && max - min <= 10) max - min - 1 else 0,
+            modifier = Modifier.weight(1f).height(THUMB_HEIGHT).padding(horizontal = 8.dp).semantics { contentDescription = label },
+        )
+        StepButton(Icons.Rounded.Add, stringResource(R.string.increase_value, label), "$key-plus",
+            enabled = number == null || number < max) { change(stepped(value, step, min, max)) }
+    }
+}
+
+@Composable
+private fun StepButton(icon: ImageVector, label: String, tag: String, enabled: Boolean, step: () -> Unit) {
+    FilledTonalIconButton(onClick = step, enabled = enabled, modifier = Modifier.size(THUMB_HEIGHT).testTag(tag)) {
+        Icon(icon, contentDescription = label)
+    }
 }
 
 @Composable
@@ -413,7 +435,7 @@ private fun ChoiceField(
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         OutlinedButton(onClick = { open = true },
-            modifier = Modifier.fillMaxWidth().testTag(key).semantics { contentDescription = label }) {
+            modifier = Modifier.thumb().testTag(key).semantics { contentDescription = label }) {
             Text(listed?.second ?: value.ifEmpty { stringResource(R.string.select_option) })
         }
         if (error) ErrorText(stringResource(R.string.invalid_value, label))
@@ -442,11 +464,9 @@ private fun ChoicePicker(
         if (usable) OptionRow(stringResource(R.string.use_own_value, own), Modifier.testTag("ownValue")) { choose(own) }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("searchOptions"), singleLine = true,
             label = { Text(stringResource(R.string.search_options)) })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { choose("") }, enabled = value.isNotEmpty(), modifier = Modifier.heightIn(min = THUMB_HEIGHT)) {
-                Text(stringResource(R.string.clear))
-            }
-            TextButton(onClick = close, modifier = Modifier.heightIn(min = THUMB_HEIGHT)) { Text(stringResource(R.string.cancel)) }
+        SheetButtons {
+            SideButton(stringResource(R.string.clear), enabled = value.isNotEmpty()) { choose("") }
+            SideButton(stringResource(R.string.cancel), run = close)
         }
     }
 }
@@ -481,8 +501,10 @@ private fun BrewingEditor(
     Page(
         title = stringResource(if (delete == null) R.string.add_brewing else R.string.brewing_section),
         back = tryBack,
-        actions = {
-            TextButton(modifier = Modifier.testTag("saveBrewing"), onClick = {
+        action = MainAction(
+            stringResource(R.string.apply_brewing), "saveBrewing",
+            error = error?.let { stringResource(R.string.invalid_value, it) },
+            run = {
                 val n = number.toLongOrNull()
                 val r = rating.toLongOrNull()
                 val resultTime = timeNow()
@@ -497,11 +519,10 @@ private fun BrewingEditor(
                     brewingCount = n, brewingTime = resultTime.ifEmpty { initial.brewingTime?.takeIf(String::isEmpty) },
                     brewingRating = r, description = notes.ifEmpty { initial.description?.takeIf(String::isEmpty) },
                 ))
-            }) { Text(stringResource(R.string.apply_brewing)) }
-        },
+            },
+        ),
     ) { modifier ->
         ScrollPage(modifier) {
-            error?.let { ErrorText(stringResource(R.string.invalid_value, it)) }
             EditorField("brewingCount", numberLabel, number, { number = it }, FieldRules("number", integer = true), error = error == numberLabel)
             val elapsed = rememberStopwatch(time, started) {
                 time = it
@@ -510,7 +531,7 @@ private fun BrewingEditor(
             EditorField("brewingTime", timeLabel, elapsed, { time = it }, dictionaries.brewingFields.getValue("brewingTime"),
                 error = error == timeLabel, enabled = started == null)
             OutlinedButton(
-                modifier = Modifier.testTag("stopwatch"),
+                modifier = Modifier.thumb().testTag("stopwatch"),
                 enabled = started != null || time.isEmpty() || brewingSeconds(time)?.let { it < MAX_BREWING_SECONDS } == true,
                 onClick = {
                     if (started == null) started = SystemClock.elapsedRealtime()
@@ -526,7 +547,7 @@ private fun BrewingEditor(
                 error = error == notesLabel)
             EditorField("brewingRating", ratingLabel, rating, { rating = it }, dictionaries.brewingFields.getValue("brewingRating"),
                 error = error == ratingLabel)
-            ValueSlider(ratingLabel, rating, 1, 10, { rating = it })
+            ValueSlider("brewingRating", ratingLabel, rating, 1, 10, { rating = it })
             if (delete != null) TextButton(onClick = delete) { Text(stringResource(R.string.delete)) }
         }
     }
@@ -573,7 +594,7 @@ private fun DescriptorList(
         }
     }
     OutlinedButton(onClick = { editing = null; picking = true },
-        modifier = Modifier.testTag(if (brew.brewingCount == 0L) "addDryAroma" else if (aromas) "addAroma" else "addTaste")) {
+        modifier = Modifier.thumb().testTag(if (brew.brewingCount == 0L) "addDryAroma" else if (aromas) "addAroma" else "addTaste")) {
         Text(stringResource(if (aromas) R.string.add_aroma else R.string.add_taste))
     }
     if (picking) {
@@ -600,7 +621,6 @@ private fun DescriptorPicker(
     quickPicks: List<List<String>>,
     close: () -> Unit, select: (List<String>) -> Unit,
 ) {
-    BackHandler(onBack = close)
     val groups = if (aromas) dictionaries.aromas else dictionaries.tastes
     var stage1 by rememberSaveable { mutableStateOf(original.getOrNull(0)) }
     var stage2 by rememberSaveable { mutableStateOf(original.getOrNull(1)) }
@@ -618,55 +638,43 @@ private fun DescriptorPicker(
         stage3 == null -> branch?.descriptors.orEmpty()
         else -> emptyList()
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(if (aromas) R.string.choose_aroma else R.string.choose_taste),
-            style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.search_descriptors)) })
-        if (query.isNotBlank()) {
-            if (matches.isEmpty()) Text(stringResource(R.string.no_options))
-            LazyColumn(Modifier.heightIn(max = 220.dp)) {
-                itemsIndexed(matches) { _, match ->
-                    TextButton(onClick = { select(match) }) { Text(dictionaries.descriptor(match, locale)) }
+    PickerSheet(stringResource(if (aromas) R.string.choose_aroma else R.string.choose_taste), close) {
+        val searching = query.isNotBlank()
+        if (searching && matches.isEmpty()) Text(stringResource(R.string.no_options))
+        if (!searching && path.isNotEmpty()) Text(dictionaries.descriptor(path, locale), style = MaterialTheme.typography.titleMedium)
+        key(path, searching) {
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                if (searching) items(matches) { match -> OptionRow(dictionaries.descriptor(match, locale)) { select(match) } }
+                else {
+                    if (path.isEmpty() && quickPicks.isNotEmpty()) {
+                        item { Text(stringResource(R.string.frequent_descriptors), style = MaterialTheme.typography.labelLarge) }
+                        items(quickPicks) { pick -> OptionRow(dictionaries.descriptor(pick, locale)) { select(pick) } }
+                        item { HorizontalDivider() }
+                    }
+                    itemsIndexed(choices) { index, value ->
+                        OptionRow(dictionaries.descriptor(listOf(value), locale), Modifier.testTag("descriptor-$index")) {
+                            when {
+                                stage1 == null -> stage1 = value
+                                stage2 == null -> stage2 = value
+                                else -> stage3 = value
+                            }
+                        }
+                    }
                 }
             }
-            TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
-            return@Column
         }
-        if (path.isNotEmpty()) {
-            Text(dictionaries.descriptor(path, locale))
-            TextButton(onClick = {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.search_descriptors)) })
+        SheetButtons {
+            if (path.isEmpty()) SideButton(stringResource(R.string.cancel), run = close)
+            else SideButton(stringResource(R.string.back)) {
                 when {
                     stage3 != null -> stage3 = null
                     stage2 != null -> stage2 = null
                     else -> stage1 = null
                 }
-            }) { Text(stringResource(R.string.back)) }
-        }
-        androidx.compose.runtime.key(path) {
-            LazyColumn(Modifier.heightIn(max = 220.dp)) {
-                itemsIndexed(choices) { index, value ->
-                    TextButton(modifier = Modifier.testTag("descriptor-$index"), onClick = {
-                        when {
-                            stage1 == null -> stage1 = value
-                            stage2 == null -> stage2 = value
-                            else -> stage3 = value
-                        }
-                    }) { Text(dictionaries.descriptor(listOf(value), locale)) }
-                }
             }
-        }
-        Row {
-            TextButton(enabled = path.isNotEmpty(), modifier = Modifier.testTag("useDescriptor"), onClick = { select(path) }) {
-                Text(stringResource(R.string.use_descriptor))
-            }
-            TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
-        }
-        if (quickPicks.isNotEmpty()) {
-            Text(stringResource(R.string.frequent_descriptors), style = MaterialTheme.typography.labelLarge)
-            quickPicks.forEach { pick ->
-                OutlinedButton(onClick = { select(pick) }) { Text(dictionaries.descriptor(pick, locale)) }
-            }
+            MainButton(MainAction(stringResource(R.string.use_descriptor), "useDescriptor", enabled = path.isNotEmpty()) { select(path) })
         }
     }
 }

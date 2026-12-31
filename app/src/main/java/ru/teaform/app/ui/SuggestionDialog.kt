@@ -2,14 +2,11 @@ package ru.teaform.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,21 +48,17 @@ internal fun SuggestionFormContent(
             Text(stringResource(res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
         if (showButtons) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    enabled = valid && !busy,
-                    modifier = Modifier.testTag("suggestionSubmit"),
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            val sentNow = onSubmit(text.trim())
-                            resultMessage = if (sentNow) R.string.suggestion_sent else R.string.suggestion_queued
-                            text = ""
-                            busy = false
-                        }
-                    },
-                ) { Text(stringResource(R.string.send)) }
-                TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            SheetButtons {
+                SideButton(stringResource(R.string.cancel), enabled = !busy, run = onDismiss)
+                MainButton(MainAction(stringResource(R.string.send), "suggestionSubmit", enabled = valid && !busy) {
+                    busy = true
+                    scope.launch {
+                        val sentNow = onSubmit(text.trim())
+                        resultMessage = if (sentNow) R.string.suggestion_sent else R.string.suggestion_queued
+                        text = ""
+                        busy = false
+                    }
+                })
             }
         }
     }

@@ -20,8 +20,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +30,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -132,7 +131,7 @@ internal fun VoiceNotesSection(
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
-                modifier = Modifier.testTag("voiceRecordButton"),
+                modifier = Modifier.heightIn(min = THUMB_HEIGHT).testTag("voiceRecordButton"),
                 onClick = {
                     if (isRecording) {
                         isRecording = false
@@ -250,7 +249,7 @@ internal fun VoiceNotesSection(
 
         OutlinedButton(
             enabled = !extracting && canExtract && online && parts.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().testTag("voiceExtractButton"),
+            modifier = Modifier.thumb().testTag("voiceExtractButton"),
             onClick = {
                 extracting = true
                 statusMessage = null
@@ -306,86 +305,76 @@ internal fun VoiceReviewDialog(
     var remaining by remember(suggestions) { mutableStateOf(suggestions) }
     var accepted by remember(suggestions) { mutableStateOf<List<FieldSuggestion>>(emptyList()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.voice_review_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                quotaLeft?.let {
-                    Text(
-                        stringResource(R.string.voice_quota_left, it),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 320.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+    val finish = { if (accepted.isNotEmpty()) onAccept(accepted) else onDismiss() }
+    PickerSheet(stringResource(R.string.voice_review_title), finish) {
+        quotaLeft?.let {
+            Text(
+                stringResource(R.string.voice_quota_left, it),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(remaining, key = { it.id }) { item ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    items(remaining, key = { it.id }) { item ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                when (item) {
-                                    is FieldSuggestion.HeaderField -> {
-                                        Text(
-                                            headerLabel(item.key, dictionaries, locale),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Text(dictionaries.option(item.key, item.proposed, locale))
-                                    }
-                                    is FieldSuggestion.DryAroma -> {
-                                        Text(stringResource(R.string.leaf_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                        Text(dictionaries.descriptor(item.path, locale))
-                                    }
-                                    is FieldSuggestion.BrewingEntry -> {
-                                        Text(
-                                            stringResource(R.string.voice_scope_brew, item.brewing.brewingCount),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        item.brewing.description?.let { Text(it) }
-                                        item.brewing.brewingRating?.let { Text(stringResource(R.string.rating_out_of_ten, it.toString())) }
-                                        item.brewing.aromas.map { it.toPath() }.filter { it.isNotEmpty() }.forEach {
-                                            Text("${stringResource(R.string.aromas)}: ${dictionaries.descriptor(it, locale)}", style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        item.brewing.tastes.map { it.toPath() }.filter { it.isNotEmpty() }.forEach {
-                                            Text("${stringResource(R.string.tastes)}: ${dictionaries.descriptor(it, locale)}", style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        when (item) {
+                            is FieldSuggestion.HeaderField -> {
+                                Text(
+                                    headerLabel(item.key, dictionaries, locale),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(dictionaries.option(item.key, item.proposed, locale))
+                            }
+                            is FieldSuggestion.DryAroma -> {
+                                Text(stringResource(R.string.leaf_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(dictionaries.descriptor(item.path, locale))
+                            }
+                            is FieldSuggestion.BrewingEntry -> {
+                                Text(
+                                    stringResource(R.string.voice_scope_brew, item.brewing.brewingCount),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                item.brewing.description?.let { Text(it) }
+                                item.brewing.brewingRating?.let { Text(stringResource(R.string.rating_out_of_ten, it.toString())) }
+                                item.brewing.aromas.map { it.toPath() }.filter { it.isNotEmpty() }.forEach {
+                                    Text("${stringResource(R.string.aromas)}: ${dictionaries.descriptor(it, locale)}", style = MaterialTheme.typography.bodySmall)
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick = {
-                                        accepted = accepted + item
-                                        remaining = remaining.filterNot { it.id == item.id }
-                                        if (remaining.isEmpty()) onAccept(accepted)
-                                    }) { Text(stringResource(R.string.voice_accept)) }
-                                    TextButton(onClick = {
-                                        remaining = remaining.filterNot { it.id == item.id }
-                                        if (remaining.isEmpty()) {
-                                            if (accepted.isNotEmpty()) onAccept(accepted) else onDismiss()
-                                        }
-                                    }) { Text(stringResource(R.string.voice_reject)) }
+                                item.brewing.tastes.map { it.toPath() }.filter { it.isNotEmpty() }.forEach {
+                                    Text("${stringResource(R.string.tastes)}: ${dictionaries.descriptor(it, locale)}", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
+                        }
+                        SheetButtons {
+                            SideButton(stringResource(R.string.voice_reject)) {
+                                remaining = remaining.filterNot { it.id == item.id }
+                                if (remaining.isEmpty()) finish()
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    accepted = accepted + item
+                                    remaining = remaining.filterNot { it.id == item.id }
+                                    if (remaining.isEmpty()) onAccept(accepted)
+                                },
+                                modifier = Modifier.heightIn(min = THUMB_HEIGHT),
+                            ) { Text(stringResource(R.string.voice_accept)) }
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onAccept(accepted + remaining) }) {
-                Text(stringResource(R.string.voice_accept_all))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                if (accepted.isNotEmpty()) onAccept(accepted) else onDismiss()
-            }) { Text(stringResource(R.string.cancel)) }
-        },
-    )
+        }
+        SheetButtons {
+            SideButton(stringResource(R.string.cancel), run = finish)
+            MainButton(MainAction(stringResource(R.string.voice_accept_all), "acceptAll") { onAccept(accepted + remaining) })
+        }
+    }
 }

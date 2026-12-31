@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,11 +27,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +81,7 @@ import ru.teaform.app.data.SessionPhotoRow
 import ru.teaform.app.data.SyncState
 import ru.teaform.app.ui.theme.AppearanceState
 import ru.teaform.app.ui.theme.ThemeMode
+import ru.teaform.app.ui.theme.isLowWindow
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,19 +90,31 @@ internal fun Page(
     title: String,
     back: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    action: MainAction? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
+    val low = isLowWindow()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                navigationIcon = { if (back != null) TextButton(onClick = back) { Text(stringResource(R.string.back)) } },
-                actions = { actions() },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    navigationIcon = { if (back != null) TextButton(onClick = back) { Text(stringResource(R.string.back)) } },
+                    actions = {
+                        actions()
+                        if (low && action != null) MainButton(action)
+                    },
+                )
+                if (low && action?.error != null) Box(Modifier.padding(horizontal = 20.dp)) { ErrorText(action.error) }
+            }
         },
+        bottomBar = { if (!low && action != null) ActionBar(action) },
     ) { insets ->
-        Box(Modifier.padding(insets).fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.padding(insets).consumeWindowInsets(insets).fillMaxSize().imePadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             content(Modifier.widthIn(max = 840.dp).fillMaxWidth())
         }
     }
@@ -164,14 +182,14 @@ internal fun SignInScreen(
             )
             PasswordField(password, { password = it }, attempted && missingPassword)
             ErrorText(error)
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("signIn"), onClick = {
+            Button(enabled = !busy, modifier = Modifier.thumb().testTag("signIn"), onClick = {
                 attempted = true
                 if (!invalidEmail && !missingPassword) signIn(email.trim(), password)
             }) { Text(stringResource(R.string.sign_in)) }
             if (signInWithVk != null) {
                 OutlinedButton(
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("signInVk"),
+                    modifier = Modifier.thumb().testTag("signInVk"),
                     onClick = signInWithVk,
                 ) { Text(stringResource(R.string.sign_in_vk)) }
             }
@@ -240,6 +258,7 @@ internal fun SessionsScreen(
         PullToRefreshBox(refreshing, refresh, modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -256,12 +275,9 @@ internal fun SessionsScreen(
                             }
                         }
                         if (needsSignIn) {
-                            OutlinedButton(onClick = signIn, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = signIn, modifier = Modifier.thumb()) {
                                 Text(stringResource(R.string.sign_in_again))
                             }
-                        }
-                        Button(onClick = newSession, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.new_session))
                         }
                         if (items.isNotEmpty() || query.isNotEmpty()) {
                             OutlinedTextField(
@@ -375,6 +391,12 @@ internal fun SessionsScreen(
                     }
                 }
             }
+            ExtendedFloatingActionButton(
+                onClick = newSession,
+                icon = { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.new_session)) },
+                text = { Text(stringResource(R.string.new_session), style = MaterialTheme.typography.titleMedium) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("newSession"),
+            )
         }
     }
 
@@ -410,8 +432,7 @@ internal fun SessionDetails(
                 Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share_tasting))
             }
         }
-        TextButton(onClick = edit, modifier = Modifier.testTag("editSession")) { Text(stringResource(R.string.edit)) }
-    }) { modifier ->
+    }, action = MainAction(stringResource(R.string.edit), "editSession", run = edit)) { modifier ->
         ScrollPage(modifier) {
             Section(session.header["nameRU"].fieldText().ifBlank { stringResource(R.string.untitled) })
             if (item != null) {
@@ -706,10 +727,10 @@ internal fun ConflictScreen(
                 Comparison(Modifier.weight(1f), stringResource(R.string.site_version), site, dictionaries, locale)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { choose(true) }, modifier = Modifier.weight(1f).testTag("keepMine")) {
+                Button(onClick = { choose(true) }, modifier = Modifier.weight(1f).heightIn(min = THUMB_HEIGHT).testTag("keepMine")) {
                     Text(stringResource(R.string.keep_mine))
                 }
-                OutlinedButton(onClick = { choose(false) }, modifier = Modifier.weight(1f).testTag("keepSite")) {
+                OutlinedButton(onClick = { choose(false) }, modifier = Modifier.weight(1f).heightIn(min = THUMB_HEIGHT).testTag("keepSite")) {
                     Text(stringResource(R.string.keep_site))
                 }
             }

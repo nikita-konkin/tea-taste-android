@@ -71,6 +71,8 @@
     <string name="stop_timer">Stop timer</string>
     <string name="search_options">Search options</string>
     <string name="search_descriptors">Search descriptors</string>
+    <string name="decrease_value">Decrease %1$s</string>
+    <string name="increase_value">Increase %1$s</string>
     <string name="use_own_value">Use “%1$s”</string>
     <string name="no_options">No matching options</string>
     <string name="frequent_descriptors">Frequently used</string>

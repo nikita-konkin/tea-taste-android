@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,7 +27,6 @@ import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -239,30 +240,22 @@ internal fun PhotoSlotStrip(
 
     if (activeKind != null && editable) {
         val kind = activeKind!!
-        AlertDialog(
-            onDismissRequest = { activeKind = null },
-            title = { Text(stringResource(photoSlots.first { it.first == kind }.second)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = {
-                        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }) { Text(stringResource(R.string.photo_pick)) }
-                    TextButton(onClick = {
-                        runCatching { PhotoManager.createCameraUri(context) }
-                            .onSuccess { (uri, file) ->
-                                cameraFile = file
-                                cameraLauncher.launch(uri)
-                            }
-                            .onFailure {
-                                pickerError = it.message
-                                activeKind = null
-                            }
-                    }) { Text(stringResource(R.string.photo_take)) }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { activeKind = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+        PickerSheet(stringResource(photoSlots.first { it.first == kind }.second), { activeKind = null }) {
+            OptionRow(stringResource(R.string.photo_pick)) {
+                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            OptionRow(stringResource(R.string.photo_take)) {
+                runCatching { PhotoManager.createCameraUri(context) }
+                    .onSuccess { (uri, file) ->
+                        cameraFile = file
+                        cameraLauncher.launch(uri)
+                    }
+                    .onFailure {
+                        pickerError = it.message
+                        activeKind = null
+                    }
+            }
+        }
     }
 
     lightboxSlot?.let { slot ->
@@ -325,28 +318,27 @@ internal fun PhotoLightbox(
                         translationY = offset.y,
                     ),
             )
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
+            Column(
+                Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Row {
-                    if (onReplace != null) {
-                        TextButton(onClick = onReplace) {
-                            Text(stringResource(R.string.photo_pick), color = Color.White)
-                        }
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     if (onRemove != null) {
-                        IconButton(onClick = onRemove) {
+                        IconButton(onClick = onRemove, modifier = Modifier.size(THUMB_HEIGHT).testTag("removePhoto")) {
                             Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.photo_remove), tint = Color.White)
                         }
                     }
-                    IconButton(onClick = onClose) {
+                    Spacer(Modifier.weight(1f))
+                    if (onReplace != null) {
+                        TextButton(onClick = onReplace, modifier = Modifier.heightIn(min = THUMB_HEIGHT)) {
+                            Text(stringResource(R.string.photo_pick), color = Color.White)
+                        }
+                    }
+                    IconButton(onClick = onClose, modifier = Modifier.size(THUMB_HEIGHT).testTag("closePhoto")) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cancel), tint = Color.White)
                     }
                 }

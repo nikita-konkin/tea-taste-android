@@ -40,6 +40,18 @@ class TastingFormTest {
         assertEquals("7.7", averageRating(brews))
     }
 
+    @Test fun `A step from an empty value starts at the minimum`() {
+        assertEquals("1", stepped("", "0.1", 1, 10))
+    }
+
+    @Test fun `A step keeps the decimals entered with a comma`() {
+        assertEquals("7.4", stepped("7,5", "-0.1", 1, 10))
+    }
+
+    @Test fun `A step cannot pass the maximum`() {
+        assertEquals("100", stepped("99.5", "1", 0, 100))
+    }
+
     @Test fun `A tasting without rated brewings has no suggested average`() {
         assertEquals(null, averageRating(listOf(Brewing(0), Brewing(1))))
     }
