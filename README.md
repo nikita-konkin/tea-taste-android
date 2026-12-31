@@ -15,7 +15,7 @@ The disposable integration database runs in Docker. For a manual emulator check,
 
 ### Sign the release
 
-Put the following settings in the gitignored `keystore.properties` at the repository root. Use an existing release key and forward slashes in Windows paths.
+Put the following settings in `.teaform/keystore.properties` in your home folder, outside the repository. Use an existing release key and forward slashes in Windows paths.
 
 ```properties
 storeFile=C:/path/to/teaform-release.jks

@@ -18,7 +18,7 @@ require(releaseLocalApi == null || (
         releaseLocalApi.userInfo == null && releaseLocalApi.query == null && releaseLocalApi.fragment == null
 )) { "teaformReleaseLocalApi must be a local HTTP origin ending with /" }
 
-val signingFile = rootProject.file("keystore.properties")
+val signingFile = File(providers.systemProperty("user.home").get(), ".teaform/keystore.properties")
 val signingProperties = Properties()
 if (signingFile.isFile) signingFile.inputStream().use(signingProperties::load)
 val signingKeys = mapOf(
@@ -33,7 +33,7 @@ val releaseSigning = signingKeys.mapValues { (property, environment) ->
 }
 val hasSigning = signingFile.isFile || releaseSigning.values.any { it != null }
 require(!hasSigning || releaseSigning.values.all { !it.isNullOrBlank() }) {
-    "Set all four release signing values in keystore.properties or the environment"
+    "Set all four release signing values in $signingFile or the environment"
 }
 val keystoreExists = hasSigning && rootProject.file(checkNotNull(releaseSigning["storeFile"])).isFile
 
