@@ -136,6 +136,7 @@ internal fun SessionEditor(
     var committing by remember { mutableStateOf(false) }
     var oversized by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
+    val parts = remember { Parts() }
     val tryBack = { if (draftJson != initialJson || automaticRating != initiallyAutomatic) confirmation = "discard" else back() }
     BackHandler(enabled = editingBrew == null && !addingBrew, onBack = tryBack)
     if (editingBrew != null || addingBrew) {
@@ -196,10 +197,11 @@ internal fun SessionEditor(
                 ?: if (oversized) stringResource(R.string.tasting_too_large) else null,
             run = commit,
         ),
+        side = { PartsButton(parts, scroll) },
     ) { modifier ->
         ScrollPage(modifier, scroll) {
             if (onStagePhoto != null) {
-                Section(stringResource(R.string.photos_section))
+                parts.Start(R.string.photos_section)
                 PhotoSlotStrip(
                     photos = photos,
                     resolveUrl = resolveUrl,
@@ -211,7 +213,7 @@ internal fun SessionEditor(
                 HorizontalDivider()
             }
             if (onSaveVoiceNote != null && onDeleteVoiceNote != null && onExtractVoice != null) {
-                Section(stringResource(R.string.voice_section))
+                parts.Start(R.string.voice_section)
                 VoiceNotesSection(
                     owner = owner,
                     sessionId = sessionId,
@@ -228,11 +230,11 @@ internal fun SessionEditor(
                 )
                 HorizontalDivider()
             }
-            Section(stringResource(R.string.tea_section))
+            parts.Start(R.string.tea_section)
             dictionaries.fields.filterKeys { it != "averageRating" }.forEach { (key, rules) ->
                 if (key == "dryAromaDescription") {
                     HorizontalDivider()
-                    Section(stringResource(R.string.leaf_section))
+                    parts.Start(R.string.leaf_section)
                     val dry = draft.brewings.firstOrNull { it.brewingCount == 0L } ?: Brewing(0)
                     DescriptorList(dry, dictionaries, locale, aromas = true, quickPicks = aromaPicks) { next ->
                         val remaining = draft.brewings.filter { it.brewingCount != 0L }
@@ -242,7 +244,7 @@ internal fun SessionEditor(
                 }
                 if (key == "description") {
                     HorizontalDivider()
-                    Section(stringResource(R.string.overall_section))
+                    parts.Start(R.string.overall_section)
                 }
                 val label = headerLabel(key, dictionaries, locale)
                 val value = draft.header[key].fieldText()
@@ -290,7 +292,7 @@ internal fun SessionEditor(
                 }) { Text(suggestion) }
             }
             HorizontalDivider()
-            Section(stringResource(R.string.brewing_section))
+            parts.Start(R.string.brewing_section)
             draft.brewings.filter { it.brewingCount != 0L }.sortedBy { it.brewingCount }.forEach { brew ->
                 OutlinedButton(onClick = { editingBrew = brew.brewingCount }, modifier = Modifier.thumb()) {
                     Column {
@@ -306,7 +308,7 @@ internal fun SessionEditor(
                 Text(stringResource(R.string.add_brewing))
             }
             HorizontalDivider()
-            Section(stringResource(R.string.publication_section))
+            parts.Start(R.string.publication_section)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

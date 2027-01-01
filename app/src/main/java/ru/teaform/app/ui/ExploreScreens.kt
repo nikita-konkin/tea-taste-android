@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,13 +45,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import java.util.Date
 import ru.teaform.app.R
 import ru.teaform.app.data.PhotoSyncStatus
 import ru.teaform.app.data.PublicTastingRow
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionPhotoRow
 import ru.teaform.app.data.parsePublicSummaryContent
-import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,19 +73,19 @@ internal fun ExploreScreen(
         visibleTastings(items, query, selectedType) { dictionaries.option("type", it, locale) }
     }
 
-    PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = { onRefresh(selectedType) },
-        modifier = modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().testTag("exploreList"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(modifier.fillMaxSize().imePadding()) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { onRefresh(selectedType) },
+            modifier = Modifier.weight(1f),
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!online) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag("exploreList"),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!online) {
+                    item {
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             shape = MaterialTheme.shapes.medium,
@@ -97,59 +98,49 @@ internal fun ExploreScreen(
                             )
                         }
                     }
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().testTag("searchExplore"),
-                        label = { Text(stringResource(R.string.search_tastings)) },
-                        singleLine = true,
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                TextButton(onClick = { query = "" }) { Text(stringResource(R.string.clear)) }
-                            }
-                        },
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item {
-                            FilterChip(
-                                selected = selectedType == null,
-                                onClick = {
-                                    selectedType = null
-                                    onRefresh(null)
-                                },
-                                label = { Text(stringResource(R.string.explore_all_types)) },
-                            )
-                        }
-                        items(teaTypes) { (raw, label) ->
-                            FilterChip(
-                                selected = selectedType == raw,
-                                onClick = {
-                                    val next = if (selectedType == raw) null else raw
-                                    selectedType = next
-                                    onRefresh(next)
-                                },
-                                label = { Text(label) },
-                            )
-                        }
+                }
+
+                if (visible.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(if (items.isEmpty()) R.string.explore_empty else R.string.no_tastings_found),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 24.dp),
+                        )
                     }
                 }
-            }
 
-            if (visible.isEmpty()) {
+                items(visible, key = { it.sessionId }) { row ->
+                    PublicTastingCard(row, dictionaries, locale, resolveUrl) { onOpen(row) }
+                }
+            }
+        }
+        SearchBar(query, { query = it }, "searchExplore", above = {
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Text(
-                        stringResource(if (items.isEmpty()) R.string.explore_empty else R.string.no_tastings_found),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 24.dp),
+                    FilterChip(
+                        selected = selectedType == null,
+                        onClick = {
+                            selectedType = null
+                            onRefresh(null)
+                        },
+                        label = { Text(stringResource(R.string.explore_all_types)) },
+                    )
+                }
+                items(teaTypes) { (raw, label) ->
+                    FilterChip(
+                        selected = selectedType == raw,
+                        onClick = {
+                            val next = if (selectedType == raw) null else raw
+                            selectedType = next
+                            onRefresh(next)
+                        },
+                        label = { Text(label) },
                     )
                 }
             }
-
-            items(visible, key = { it.sessionId }) { row ->
-                PublicTastingCard(row, dictionaries, locale, resolveUrl) { onOpen(row) }
-            }
-        }
+        })
     }
 }
 

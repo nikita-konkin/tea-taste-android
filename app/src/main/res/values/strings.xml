@@ -186,4 +186,17 @@
     <string name="map_tea_types">Типы чая</string>
     <string name="map_close">Закрыть</string>
     <string name="map_source">Источник</string>
+    <string name="tab_sessions">Журнал</string>
+    <string name="tab_settings">Опции</string>
+    <string name="sections">Разделы</string>
+    <string name="theme">Тема</string>
+    <string name="advanced">Дополнительно</string>
+    <string name="link_checking">Проверка</string>
+    <string name="link_online">В сети</string>
+    <string name="link_no_internet">Нет сети</string>
+    <string name="link_no_server">Нет сервера</string>
+    <string name="link_title">Связь с сервером</string>
+    <string name="link_online_long">Приложение подключено к серверу</string>
+    <string name="link_no_server_long">Интернет есть, но сервер не отвечает · Изменения сохраняются на устройстве</string>
+    <string name="link_check">Проверить</string>
 </resources>

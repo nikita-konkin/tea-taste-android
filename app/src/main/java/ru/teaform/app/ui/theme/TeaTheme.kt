@@ -209,13 +209,14 @@ fun TeaTheme(
 enum class MainTab(
     val route: String,
     val labelRes: Int,
+    val tabRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    SESSIONS("sessions", R.string.sessions, Icons.Rounded.LocalCafe, Icons.Outlined.LocalCafe),
-    EXPLORE("explore", R.string.explore, Icons.Rounded.Explore, Icons.Outlined.Explore),
-    MAP("map", R.string.map, Icons.Rounded.Map, Icons.Outlined.Map),
-    SETTINGS("settings", R.string.settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
+    SESSIONS("sessions", R.string.sessions, R.string.tab_sessions, Icons.Rounded.LocalCafe, Icons.Outlined.LocalCafe),
+    EXPLORE("explore", R.string.explore, R.string.explore, Icons.Rounded.Explore, Icons.Outlined.Explore),
+    MAP("map", R.string.map, R.string.map, Icons.Rounded.Map, Icons.Outlined.Map),
+    SETTINGS("settings", R.string.settings, R.string.tab_settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
 
 @Composable
@@ -253,7 +254,7 @@ fun TeaAdaptiveShell(
                         selected = selected,
                         onClick = { onSelectTab(tab) },
                         icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
-                        label = { Text(stringResource(tab.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(tab.tabRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -280,7 +281,7 @@ fun TeaAdaptiveShell(
                             selected = selected,
                             onClick = { onSelectTab(tab) },
                             icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
-                            label = { Text(stringResource(tab.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(stringResource(tab.tabRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }

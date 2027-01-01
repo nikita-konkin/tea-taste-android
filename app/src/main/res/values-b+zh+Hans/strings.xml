@@ -185,4 +185,17 @@
     <string name="map_tea_types">茶类</string>
     <string name="map_close">关闭</string>
     <string name="map_source">资料来源</string>
+    <string name="tab_sessions">品茶</string>
+    <string name="tab_settings">设置</string>
+    <string name="sections">章节</string>
+    <string name="theme">主题</string>
+    <string name="advanced">高级选项</string>
+    <string name="link_checking">检查中</string>
+    <string name="link_online">在线</string>
+    <string name="link_no_internet">离线</string>
+    <string name="link_no_server">服务器无响应</string>
+    <string name="link_title">连接状态</string>
+    <string name="link_online_long">应用已连接到服务器</string>
+    <string name="link_no_server_long">网络可用，但服务器没有响应 · 更改已保存在此设备上</string>
+    <string name="link_check">立即检查</string>
 </resources>
