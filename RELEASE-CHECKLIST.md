@@ -2,7 +2,7 @@
 
 ## 1. Signing Configuration
 
-Release signing reads `keystore.properties` (gitignored) at the repository root, or environment variables (`TEAFORM_KEYSTORE`, `TEAFORM_STORE_PASSWORD`, `TEAFORM_KEY_ALIAS`, `TEAFORM_KEY_PASSWORD`):
+Release signing reads `~/.teaform/keystore.properties` in your home folder, or environment variables (`TEAFORM_KEYSTORE`, `TEAFORM_STORE_PASSWORD`, `TEAFORM_KEY_ALIAS`, `TEAFORM_KEY_PASSWORD`):
 
 ```properties
 storeFile=/path/to/teaform-release.jks
