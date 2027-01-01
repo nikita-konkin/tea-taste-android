@@ -40,7 +40,7 @@ data class FieldRules(
 
 /** Maps a stored tea type to its display names. */
 @Serializable
-data class TeaType(@SerialName("label") val value: String, val ru: String, val en: String, val zh: String) {
+data class TeaType(@SerialName("label") val value: String, val ru: String, val en: String, val zh: String, val slug: String) {
     fun display(locale: String) = when (locale) {
         "en" -> en
         "zh" -> zh

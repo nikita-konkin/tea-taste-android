@@ -1,0 +1,662 @@
+{
+ "sources": {
+  "shen": {
+   "url": "https://www.lifetimes.cn/article/46r1hvABzvl",
+   "name": {
+    "ru": "Шэнь Хун, дегустатор чая первого государственного разряда, газета «Шэнмин шибао»",
+    "en": "Shen Hong, national first-class tea assessor, Life Times newspaper",
+    "zh": "国家一级评茶师沈红，《生命时报》"
+   }
+  },
+  "society": {
+   "url": "https://www.tcpc.org.cn/16346.html",
+   "name": {
+    "ru": "Общество содействия традиционной китайской культуре",
+    "en": "China Association for the Promotion of Traditional Culture",
+    "zh": "中国传统文化促进会"
+   }
+  },
+  "wang": {
+   "url": "https://www.lifetimes.cn/article/423pGlHL8Iu",
+   "name": {
+    "ru": "Ван Юэфэй, Чжэцзянский университет, газета «Шэнмин шибао»",
+    "en": "Wang Yuefei, Zhejiang University, Life Times newspaper",
+    "zh": "浙江大学王岳飞，《生命时报》"
+   }
+  },
+  "hanzhong": {
+   "url": "https://kx.hanzhong.gov.cn/hzkx/zkzj/201911/t20191126_616628.shtml",
+   "name": {
+    "ru": "Научно-техническая ассоциация города Ханьчжун",
+    "en": "Hanzhong Association for Science and Technology",
+    "zh": "汉中市科学技术协会"
+   }
+  },
+  "hongkou": {
+   "url": "https://www.shhk.gov.cn/xwzx/002008/002008040/20230510/83cd0fe6-16a1-4636-a8a9-fbbf61e5849b.html",
+   "name": {
+    "ru": "Администрация района Хункоу, Шанхай",
+    "en": "Hongkou District Government, Shanghai",
+    "zh": "上海市虹口区人民政府"
+   }
+  },
+  "meizhou": {
+   "url": "https://www.mzsnlkxy.cn/tscy/mzcy/jstg/2020/1015/899.html",
+   "name": {
+    "ru": "Академия сельского и лесного хозяйства города Мэйчжоу",
+    "en": "Meizhou Academy of Agriculture and Forestry",
+    "zh": "梅州市农林科学院"
+   }
+  }
+ },
+ "types": [
+  {
+   "slug": "zelenyy-chay",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 110,
+     "heat": [
+      80,
+      85
+     ],
+     "times": [
+      [
+       40,
+       60
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "绿茶：投茶3克，水温80至85℃，注水宜沿杯壁低斟或覆盖式轻注，第一泡40至60秒，之后每泡延长20秒左右。"
+     ],
+     "more": 20
+    },
+    {
+     "ware": "cup",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 150,
+     "heat": [
+      80,
+      85
+     ],
+     "times": [
+      [
+       120,
+       180
+      ]
+     ],
+     "source": "hanzhong",
+     "quote": [
+      "一般名优绿茶（原料细嫩、如汉中仙毫） 80-85℃",
+      "红绿茶，一般茶水比1：50，即3克茶叶150毫升水。",
+      "杯泡的茶叶，泡2-3分钟就可以喝了。"
+     ]
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Лучше взять стакан без крышки: под крышкой нежные листья перевариваются.",
+      "en": "A glass without a lid is better: under a lid the tender leaves stew.",
+      "zh": "宜用不加盖的玻璃杯，以免闷熟细嫩芽叶。"
+     },
+     "proof": [
+      {
+       "source": "shen",
+       "quote": "泡绿茶推荐使用不加盖的玻璃杯，既能欣赏茶叶的美感，又不会将细嫩的芽叶闷熟从而影响口感。"
+      }
+     ]
+    },
+    {
+     "text": {
+      "ru": "Доливайте воду, когда в чашке осталась треть.",
+      "en": "Add water when a third of the cup is left.",
+      "zh": "喝到剩三分之一时续水。"
+     },
+     "proof": [
+      {
+       "source": "wang",
+       "quote": "当茶汤为茶杯1/3时就要及时续水。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "belyy-chay",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 100,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       30,
+       30
+      ],
+      [
+       40,
+       40
+      ],
+      [
+       60,
+       60
+      ]
+     ],
+     "source": "shen",
+     "quote": [
+      "冲泡需要用100℃的沸水，茶水比例为1∶35。可取3克茶叶放入盖碗(壶)中，注入100毫升沸水，第一道闷泡30秒，第二道40秒，第三道60秒。"
+     ]
+    },
+    {
+     "ware": "gaiwan",
+     "grams": [
+      5,
+      5
+     ],
+     "ml": 110,
+     "heat": [
+      85,
+      90
+     ],
+     "times": [
+      [
+       15,
+       20
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "白茶：白毫银针、白牡丹投茶5克，水温85至90℃，沿壁缓注，第一泡15至20秒；"
+     ],
+     "note": {
+      "ru": "Серебряные иглы и Белый пион",
+      "en": "Silver Needle and White Peony",
+      "zh": "白毫银针、白牡丹"
+     }
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Старый белый чай можно варить 3–5 минут. Листа берут две трети обычного.",
+      "en": "Aged white tea can be boiled for 3–5 minutes with two thirds of the usual leaf.",
+      "zh": "老白茶可煮3至5分钟，投茶量为平时的三分之二。"
+     },
+     "proof": [
+      {
+       "source": "meizhou",
+       "quote": "滋味较轻的老白茶、陈年铁观音等就适合直接放进煮壶里面煮。"
+      },
+      {
+       "source": "meizhou",
+       "quote": "煮茶时间一般以3至5分钟为宜。"
+      },
+      {
+       "source": "meizhou",
+       "quote": "建议投茶量为平时的2/3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "zheltyy-chay",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 110,
+     "heat": [
+      85,
+      90
+     ],
+     "times": [
+      [
+       30,
+       45
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "黄茶：投茶3克，水温85至90℃，低斟轻注，第一泡30至45秒，后续适度延长。"
+     ],
+     "more": 0
+    },
+    {
+     "ware": "cup",
+     "grams": [
+      1,
+      1
+     ],
+     "ml": 50,
+     "heat": [
+      80,
+      80
+     ],
+     "times": [
+      [
+       120,
+       180
+      ]
+     ],
+     "source": "wang",
+     "quote": [
+      "绿茶、红茶、黄茶、花茶等的茶水比大多为1:50，即1克茶叶配50毫升水",
+      "绿茶、黄茶等较为鲜嫩的茶，建议用80℃（指水烧开后再冷却）左右的水",
+      "绿茶，红茶、黄茶、茉莉花茶的冲泡时间，通常为2~3分钟"
+     ]
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Лейте воду мягко и не промывайте лист.",
+      "en": "Pour gently and do not rinse the leaf.",
+      "zh": "低斟轻注，不必润茶。"
+     },
+     "proof": [
+      {
+       "source": "society",
+       "quote": "对绿茶、黄茶、嫩红茶则通常不必润茶，以免损失鲜爽。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "ulun",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      7,
+      7
+     ],
+     "ml": 100,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       10,
+       10
+      ],
+      [
+       15,
+       15
+      ],
+      [
+       20,
+       20
+      ]
+     ],
+     "source": "shen",
+     "quote": [
+      "常见的有铁观音、大红袍等。选用盖碗冲泡，茶水比例为1∶15，冲泡时可取7克茶叶放入100毫升沸水中，第一道闷泡10秒，第二道15秒，第三道20秒。"
+     ]
+    },
+    {
+     "ware": "gaiwan",
+     "grams": [
+      7,
+      7
+     ],
+     "ml": 110,
+     "heat": [
+      95,
+      100
+     ],
+     "times": [
+      [
+       8,
+       12
+      ],
+      [
+       10,
+       15
+      ],
+      [
+       10,
+       15
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "乌龙茶：投茶7克，水温95至100℃，定点高冲醒香或环壁旋冲，第一泡8至12秒，第二三泡10至15秒，后续逐步延长。"
+     ],
+     "more": 0
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Первый пролив сливают и не пьют.",
+      "en": "Discard the first infusion.",
+      "zh": "第一泡倒掉不饮。"
+     },
+     "proof": [
+      {
+       "source": "hongkou",
+       "quote": "泡乌龙茶时，第一泡要倒掉，然后再倒入开水冲泡饮用。"
+      }
+     ]
+    },
+    {
+     "text": {
+      "ru": "Есть и совет брать воду прохладнее: 85–90°C для светлых улунов вроде Те Гуаньинь, 90–95°C для сильно прогретых вроде Да Хун Пао.",
+      "en": "Some advise cooler water: 85–90°C for light oolongs such as Tieguanyin, 90–95°C for heavily roasted ones such as Da Hong Pao.",
+      "zh": "也有建议水温略低：轻发酵乌龙茶（如铁观音）85-90℃，重焙火乌龙茶（如大红袍）90-95℃。"
+     },
+     "proof": [
+      {
+       "source": "hanzhong",
+       "quote": "轻发酵乌龙茶（如铁观音） 85-90℃"
+      },
+      {
+       "source": "hanzhong",
+       "quote": "重发酵重焙火乌龙茶（如大红袍等武夷岩茶） 90-95℃"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "krasnyy-chay",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 100,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       15,
+       15
+      ],
+      [
+       25,
+       25
+      ],
+      [
+       35,
+       35
+      ]
+     ],
+     "source": "shen",
+     "quote": [
+      "茶水比例为1∶35，用100℃的沸水冲泡。冲泡时可取3克茶叶放入盖碗中，注入100毫升沸水，以三道茶汤为例，第一道闷泡15秒,第二道25秒,第三道35秒。"
+     ]
+    },
+    {
+     "ware": "gaiwan",
+     "grams": [
+      4,
+      4
+     ],
+     "ml": 110,
+     "heat": [
+      90,
+      95
+     ],
+     "times": [
+      [
+       5,
+       8
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "红茶：投茶4克，水温90至95℃，定点低斟或环壁注水，第一泡5至8秒出汤，之后每泡递增5秒。"
+     ],
+     "more": 5
+    },
+    {
+     "ware": "cup",
+     "grams": [
+      3,
+      3
+     ],
+     "ml": 150,
+     "heat": [
+      95,
+      95
+     ],
+     "times": [
+      [
+       120,
+       180
+      ]
+     ],
+     "source": "hanzhong",
+     "quote": [
+      "花茶、红茶 95℃",
+      "红绿茶，一般茶水比1：50，即3克茶叶150毫升水。",
+      "杯泡的茶叶，泡2-3分钟就可以喝了。"
+     ]
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Для дорогого красного чая берут гайвань из белого фарфора или стекла.",
+      "en": "For fine red tea, use a white porcelain or glass gaiwan.",
+      "zh": "高档红茶宜用白瓷或玻璃盖碗。"
+     },
+     "proof": [
+      {
+       "source": "shen",
+       "quote": "冲泡高档工夫红茶、小种红茶建议选用白瓷或者玻璃盖碗"
+      }
+     ]
+    },
+    {
+     "text": {
+      "ru": "Нежный красный чай промывать не нужно.",
+      "en": "Tender red tea needs no rinse.",
+      "zh": "嫩红茶通常不必润茶。"
+     },
+     "proof": [
+      {
+       "source": "society",
+       "quote": "对绿茶、黄茶、嫩红茶则通常不必润茶，以免损失鲜爽。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "chernyy-chay",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      5,
+      5
+     ],
+     "ml": 150,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       35,
+       35
+      ],
+      [
+       45,
+       45
+      ],
+      [
+       60,
+       60
+      ]
+     ],
+     "source": "shen",
+     "quote": [
+      "茶水比例为1∶30，冲泡时可取5克茶叶放入盖碗（紫砂壶）中，注入150毫升100℃沸水，第一道闷泡35秒，第二道45秒，第三道60秒。"
+     ]
+    },
+    {
+     "ware": "gaiwan",
+     "grams": [
+      6,
+      8
+     ],
+     "ml": 110,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       10,
+       15
+      ],
+      [
+       15,
+       30
+      ]
+     ],
+     "source": "society",
+     "quote": [
+      "以110毫升盖碗为例，绿茶3克，红茶4克，乌龙茶7克，黑茶6至8克，白茶5克，黄茶3克。",
+      "黑茶：投茶6至8克，沸水，先快速润茶一次，正式冲泡可定点低斟，第一泡10至15秒，后续15至30秒。"
+     ]
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Сначала быстро промойте лист кипятком, 3–5 секунд.",
+      "en": "First rinse the leaf quickly with boiling water for 3–5 seconds.",
+      "zh": "先用沸水快速润茶3至5秒。"
+     },
+     "proof": [
+      {
+       "source": "society",
+       "quote": "对黑茶、紧压老白茶、部分乌龙茶，可用沸水快速润茶3至5秒"
+      }
+     ]
+    },
+    {
+     "text": {
+      "ru": "Сильно ферментированный чай вроде Лю Бао можно и варить.",
+      "en": "Heavily fermented tea such as Liubao can also be boiled.",
+      "zh": "六堡茶等发酵重的茶也适合煮饮。"
+     },
+     "proof": [
+      {
+       "source": "meizhou",
+       "quote": "一种是发酵重的茶叶，如熟普、六堡茶等。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "puer",
+   "ways": [
+    {
+     "ware": "gaiwan",
+     "grams": [
+      5,
+      5
+     ],
+     "ml": 150,
+     "heat": [
+      100,
+      100
+     ],
+     "times": [
+      [
+       35,
+       35
+      ],
+      [
+       45,
+       45
+      ],
+      [
+       60,
+       60
+      ]
+     ],
+     "source": "shen",
+     "quote": [
+      "常见的有普洱茶和茯砖茶。",
+      "茶水比例为1∶30，冲泡时可取5克茶叶放入盖碗（紫砂壶）中，注入150毫升100℃沸水，第一道闷泡35秒，第二道45秒，第三道60秒。"
+     ],
+     "note": {
+      "ru": "Совет для тёмных чаёв вообще; про молодой шэн отдельно не сказано",
+      "en": "Advice for dark teas in general; young raw pu-erh is not singled out",
+      "zh": "针对黑茶的通用建议，未单独说明新生普"
+     }
+    }
+   ],
+   "tips": [
+    {
+     "text": {
+      "ru": "Промойте лист 1–3 раза, пока настой не станет прозрачным.",
+      "en": "Rinse the leaf one to three times, until the liquor is clear.",
+      "zh": "视汤色透明度润茶1至3次。"
+     },
+     "proof": [
+      {
+       "source": "wang",
+       "quote": "视汤色的透明度，可进行1~3次的温润泡（注水入壶随即倒掉）。"
+      }
+     ]
+    },
+    {
+     "text": {
+      "ru": "Крепкий пуэр варят только после 5–6 проливов в гайвани, 3–5 минут.",
+      "en": "Boil strong pu-erh only after five or six gaiwan infusions, for 3–5 minutes.",
+      "zh": "滋味浓的普洱茶先用盖碗冲泡五六遍，再煮3至5分钟。"
+     },
+     "proof": [
+      {
+       "source": "meizhou",
+       "quote": "则适合先使用盖碗冲泡五六遍后再拿来煮。"
+      },
+      {
+       "source": "meizhou",
+       "quote": "煮茶时间一般以3至5分钟为宜。"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

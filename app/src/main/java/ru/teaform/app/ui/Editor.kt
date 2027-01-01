@@ -114,6 +114,7 @@ internal fun SessionEditor(
     onDeleteVoiceNote: ((VoiceNoteRow) -> Unit)? = null,
     onExtractVoice: (suspend (List<ExtractPart>) -> ExtractResponse)? = null,
     onSuggestDescriptor: (() -> Unit)? = null,
+    openLink: (String) -> Unit = {},
 ) {
     val initialJson = remember { format.encodeToString(initial) }
     var draftJson by rememberSaveable { mutableStateOf(initialJson) }
@@ -258,7 +259,12 @@ internal fun SessionEditor(
                 }
                 when {
                     key == "nameRU" -> SuggestedField(key, label, value, change, rules, checkedField == key, options)
-                    options.isNotEmpty() -> ChoiceField(key, label, value, change, rules, checkedField == key, options)
+                    options.isNotEmpty() -> {
+                        ChoiceField(key, label, value, change, rules, checkedField == key, options)
+                        if (key == "type") dictionaries.teaTypes.firstOrNull { it.value == value }?.let { type ->
+                            BrewingButton(type.slug, type.display(locale), locale, openLink)
+                        }
+                    }
                     else -> {
                         EditorField(key, label, value, change, rules, error = checkedField == key)
                         entryMaximum[key]?.let { maximum ->
