@@ -23,13 +23,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ru.teaform.app.DeviceProfile
 import ru.teaform.app.DeviceTier
@@ -45,8 +45,8 @@ import ru.teaform.app.data.ModelStatus
 internal fun ModelManagerSection(
     manager: ModelManager,
     deviceProfile: DeviceProfile,
+    scope: CoroutineScope,
 ) {
-    val scope = rememberCoroutineScope()
     val manifest by manager.manifest.collectAsState()
     val statuses by manager.statuses.collectAsState()
     val wifiOnly by manager.wifiOnly.collectAsState()

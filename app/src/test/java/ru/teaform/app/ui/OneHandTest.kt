@@ -16,6 +16,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,12 +36,19 @@ import org.robolectric.annotation.GraphicsMode
 import ru.teaform.app.DeviceProfile
 import ru.teaform.app.DeviceTier
 import ru.teaform.app.data.LoginView
+import ru.teaform.app.data.ModelFileSpec
+import ru.teaform.app.data.ModelInstallState
+import ru.teaform.app.data.ModelManager
+import ru.teaform.app.data.ModelManifest
+import ru.teaform.app.data.ModelSpec
 import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.SyncState
 import ru.teaform.app.data.encodeContent
 import ru.teaform.app.data.tea
 import ru.teaform.app.ui.theme.ThemeMode
+import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -187,5 +199,41 @@ class OneHandTest {
         status(Link.NO_SERVER)
         val button = compose.onNodeWithContentDescription("No server").getBoundsInRoot()
         assertTrue("The status takes the title's place", button.right - button.left < 80.dp)
+    }
+
+    @Config(qualifiers = "en-w640dp-h320dp-land", fontScale = 2f)
+    @Test(timeout = 40_000) fun `A long error cannot hide the check button`() {
+        status(Link.ONLINE, SyncState("owner", null, null, "The server refused the tasting ".repeat(12)))
+        compose.onNodeWithTag("linkStatus").performClick()
+        val button = compose.onNodeWithTag("checkLink").getBoundsInRoot()
+        assertTrue("The button is ${button.bottom - button.top} high", button.bottom - button.top >= THUMB_HEIGHT)
+    }
+
+    @Test(timeout = 40_000) fun `Closing the technical options cannot stop a download`() = MockWebServer().use { server ->
+        server.start()
+        val spec = ModelSpec("slow", "speech", "Slow model", available = true,
+            files = listOf(ModelFileSpec("asr.json", "/models/files/asr.json", "0".repeat(64), 100_000)))
+        server.enqueue(MockResponse(body = Json.encodeToString(ModelManifest(models = listOf(spec)))))
+        server.enqueue(MockResponse.Builder().body("x".repeat(100_000)).throttleBody(1_000, 100, TimeUnit.MILLISECONDS).build())
+        val root = Files.createTempDirectory("models").toFile()
+        val manager = ModelManager(ApplicationProvider.getApplicationContext(), server.url("/"), OkHttpClient(), root)
+        manager.setWifiOnly(false)
+        runBlocking { manager.fetchManifest() }
+        compose.setContent {
+            MaterialTheme {
+                SettingsScreen("", LoginView(null, false), null, false, null, {}, {}, {}, {}, {}, {}, {}, {}, embedded = true,
+                    deviceProfile = DeviceProfile(DeviceTier.FLAGSHIP_ARM64, 11.6, true, 34, false), modelManager = manager)
+            }
+        }
+        compose.onNodeWithTag("advanced").performScrollTo().performClick()
+        compose.onNodeWithText("Download").performScrollTo().performClick()
+        compose.waitUntil(5_000) { (manager.statuses.value["slow"]?.downloadedBytes ?: 0) > 0 }
+        compose.onNodeWithTag("advanced").performScrollTo().performClick()
+        compose.waitForIdle()
+        Thread.sleep(600)
+        val state = manager.statuses.value["slow"]?.state
+        manager.cancel("slow")
+        root.deleteRecursively()
+        assertEquals("The download has stopped", ModelInstallState.DOWNLOADING, state)
     }
 }

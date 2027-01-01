@@ -66,7 +66,7 @@ class AppGraph(context: Context) {
     private val address = BuildConfig.API_URL.toHttpUrl()
     val server = ServerLink(address.host)
     private val http = OkHttpClient.Builder()
-        .eventListener(server)
+        .eventListenerFactory(server)
         .callTimeout(25, TimeUnit.SECONDS)
         .followRedirects(false)
         .retryOnConnectionFailure(false)

@@ -144,4 +144,21 @@ class MapLayoutTest {
         camera.reveal(projected(118f, 24.3f), 0.5f)
         assertTrue("The tea is under the card", camera.frame.shown(projected(118f, 24.3f)).y < 198.5f)
     }
+
+    private fun named(at: Offset): List<String> {
+        val pins = listOf(pin("one", 43f, 71f), pin("two", 139f, 73f))
+        return meant(pins, listOf(pins.first() to Rect(59f, 63f, 121f, 81f)), 13f, at).map { it.id }
+    }
+
+    @Test fun `A press on a name cannot open its neighbour`() {
+        assertEquals("The neighbour is opened", listOf("one"), named(Offset(118f, 73f)))
+    }
+
+    @Test fun `A press on a pin cannot open a name beside it`() {
+        assertEquals("The name is opened", listOf("two"), named(Offset(127f, 73f)))
+    }
+
+    @Test fun `A press just below a name cannot be lost`() {
+        assertEquals("The press is lost", listOf("one"), named(Offset(89f, 87f)))
+    }
 }

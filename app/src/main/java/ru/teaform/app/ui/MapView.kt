@@ -2,8 +2,11 @@ package ru.teaform.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -32,6 +35,11 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +74,8 @@ private val TYPE_COLORS = mapOf(
 
 private val SHARED_COLORS = Color(0xFF1D5C41) to Color.White
 
+private val OPEN_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar)
+
 internal fun typeColors(type: String) = TYPE_COLORS.getValue(type)
 
 /** The colours of the drawn land for a light or a dark screen. */
@@ -92,8 +102,7 @@ private val DARK_MAP = MapColors(
 
 /** A name with the place of its top left corner on the scaled map; the name of a province has no pin. */
 private class WrittenName(val text: TextLayoutResult, val corner: Offset, val pin: MapPin?) {
-    fun covers(place: Offset, density: Float) = pin != null &&
-        Rect(corner, Size(text.size.width / density, text.size.height / density)).inflate(8f).contains(place)
+    fun box(density: Float) = Rect(corner, Size(text.size.width / density, text.size.height / density))
 }
 
 /** Draws the map with its pins and tells which pins a press could mean. */
@@ -115,7 +124,7 @@ internal fun MapView(
     val names = if (camera.size == Size.Zero) emptyList() else writtenNames(map, pins, locale, camera, chosen, radius)
     val pressed by rememberUpdatedState { at: Offset ->
         val place = at / density.density - camera.frame.corner
-        press(touched(pins, place).ifEmpty { listOfNotNull(names.firstOrNull { it.covers(place, density.density) }?.pin) })
+        press(meant(pins, names.mapNotNull { name -> name.pin?.let { it to name.box(density.density) } }, radius, place))
     }
     Box(
         modifier.clipToBounds().background(colors.water).testTag("teaMap")
@@ -158,7 +167,7 @@ internal fun MapView(
 
 private fun radius(pins: List<MapPin>) = if (pins.any(MapPin::shared)) 16f else 13f
 
-private fun arranged(teas: List<MapTea>, scale: Float) = gathered(teas, scale).let { spread(it, 2 * radius(it) + 3) }
+internal fun arranged(teas: List<MapTea>, scale: Float) = gathered(teas, scale).let { spread(it, 2 * radius(it) + 3) }
 
 internal fun pinName(map: TeaMap, pin: MapPin, locale: String) =
     if (pin.shared) map.label("map.country.${pin.id}", locale) else pin.teas.first().told(locale).name
@@ -245,8 +254,16 @@ private fun Pin(
     open: () -> Unit,
 ) {
     val told = pinText(map, pin, locale)
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Box(
         Modifier.offset { place() - IntOffset(radius.roundToPx(), radius.roundToPx()) }.size(radius * 2)
+            .onKeyEvent { event ->
+                val pressed = event.type == KeyEventType.KeyUp && event.key in OPEN_KEYS
+                if (pressed) open()
+                pressed
+            }
+            .focusable(interactionSource = touch)
             .semantics {
                 role = Role.Button
                 selected = chosen
@@ -255,7 +272,7 @@ private fun Pin(
             }
             .testTag("pin-${pin.id}"),
     ) {
-        PinDisc(map, pin, radius, Modifier.fillMaxSize().clearAndSetSemantics {}, chosen)
+        PinDisc(map, pin, radius, Modifier.fillMaxSize().clearAndSetSemantics {}, chosen || focused)
     }
 }
 

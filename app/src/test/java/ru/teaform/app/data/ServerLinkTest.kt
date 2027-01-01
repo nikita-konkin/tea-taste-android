@@ -1,8 +1,11 @@
 package ru.teaform.app.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.MockResponse
@@ -21,7 +24,7 @@ class ServerLinkTest {
                 server.start()
                 replies.forEach(server::enqueue)
                 val link = ServerLink(host ?: server.hostName)
-                val client = OkHttpClient.Builder().eventListener(link).callTimeout(700, TimeUnit.MILLISECONDS)
+                val client = OkHttpClient.Builder().eventListenerFactory(link).callTimeout(700, TimeUnit.MILLISECONDS)
                     .retryOnConnectionFailure(false).build()
                 repeat(replies.size) { runCatching { TeaApi(server.url("/"), client) { "en" }.isRegistrationOpen() } }
                 link.answering.value
@@ -68,13 +71,34 @@ class ServerLinkTest {
             server.start()
             server.enqueue(MockResponse.Builder().headersDelay(3, TimeUnit.SECONDS).build())
             val link = ServerLink(server.hostName)
-            val client = OkHttpClient.Builder().eventListener(link).build()
-            val request = launch { runCatching { TeaApi(server.url("/"), client) { "en" }.isRegistrationOpen() } }
-            server.takeRequest(5, TimeUnit.SECONDS)
-            request.cancel()
-            delay(300)
+            val client = OkHttpClient.Builder().eventListenerFactory(link).build()
+            val request = launch(Dispatchers.IO) { TeaApi(server.url("/"), client) { "en" }.isRegistrationOpen() }
+            withContext(Dispatchers.IO) { checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "No request was sent" } }
+            request.cancelAndJoin()
+            withTimeout(5_000) { while (client.dispatcher.runningCallsCount() > 0) delay(10) }
             assertEquals("The cancellation was blamed on the server", null, link.answering.value)
         }
+    }
+
+    @Test fun `An old failure cannot hide a newer answer`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().headersDelay(3, TimeUnit.SECONDS).build())
+            server.enqueue(MockResponse(body = "{}"))
+            val link = ServerLink(server.hostName)
+            val client = OkHttpClient.Builder().eventListenerFactory(link).build()
+            val slow = client.newBuilder().callTimeout(900, TimeUnit.MILLISECONDS).build()
+            val old = launch(Dispatchers.IO) { runCatching { TeaApi(server.url("/"), slow) { "en" }.isRegistrationOpen() } }
+            withContext(Dispatchers.IO) { checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "No request was sent" } }
+            TeaApi(server.url("/"), client) { "en" }.isRegistrationOpen()
+            old.join()
+            assertEquals("The old failure won", true, link.answering.value)
+        }
+    }
+
+    @Test fun `A body cut in half cannot pass for silence`() {
+        val cut = MockResponse.Builder().body("x".repeat(500_000)).onResponseBody(SocketEffect.CloseSocket()).build()
+        assertEquals("The answer was forgotten", true, concluded(cut))
     }
 
     @Test fun `A silent server cannot be forgotten`() = runBlocking {
@@ -82,7 +106,7 @@ class ServerLinkTest {
             server.start()
             listOf(503, 503, 200).forEach { server.enqueue(MockResponse(code = it, body = "{}")) }
             val link = ServerLink(server.hostName)
-            val api = TeaApi(server.url("/"), OkHttpClient.Builder().eventListener(link).build()) { "en" }
+            val api = TeaApi(server.url("/"), OkHttpClient.Builder().eventListenerFactory(link).build()) { "en" }
             withTimeoutOrNull(3_000) { link.watch(50) { runCatching { api.isRegistrationOpen() } } }
             assertEquals("The checks did not stop at the first answer", 3, server.requestCount)
         }

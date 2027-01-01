@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,7 +76,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import java.util.Date
 import ru.teaform.app.BuildConfig
 import ru.teaform.app.DeviceProfile
 import ru.teaform.app.DeviceTier
@@ -89,6 +89,7 @@ import ru.teaform.app.data.SyncState
 import ru.teaform.app.ui.theme.AppearanceState
 import ru.teaform.app.ui.theme.ThemeMode
 import ru.teaform.app.ui.theme.isLowWindow
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -685,6 +686,7 @@ internal fun SettingsScreen(
 @Composable
 private fun Advanced(profile: DeviceProfile, manager: ModelManager?) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val downloads = rememberCoroutineScope()
     HorizontalDivider()
     Row(
         Modifier.toggleable(open, role = Role.Switch) { open = it }.thumb().testTag("advanced"),
@@ -711,7 +713,7 @@ private fun Advanced(profile: DeviceProfile, manager: ModelManager?) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (manager != null) ModelManagerSection(manager = manager, deviceProfile = profile)
+        if (manager != null) ModelManagerSection(manager, profile, downloads)
     }
 }
 

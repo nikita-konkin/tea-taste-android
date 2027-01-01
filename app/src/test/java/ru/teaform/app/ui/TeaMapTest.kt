@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -22,9 +24,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
@@ -135,6 +140,8 @@ class TeaMapTest {
         compose.onNodeWithTag("allTeas").performClick()
         compose.onNodeWithTag("tea-longjing").performClick()
     }
+
+    private fun after(id: String) = map.walk[(map.walk.indexOfFirst { it.id == id } + 1) % map.walk.size]
 
     @Test(timeout = 40_000) fun `The card buttons cannot cut the story with a strip`() {
         openLongjing()
@@ -294,7 +301,7 @@ class TeaMapTest {
     @Test(timeout = 40_000) fun `The next button cannot keep the same tea`() {
         openLongjing()
         compose.onNodeWithTag("nextTea").performClick()
-        compose.onNodeWithText("Longjing village, Hangzhou, Zhejiang").assertDoesNotExist()
+        compose.onNodeWithText(after("longjing").en.place).assertExists("The next tea is not shown")
     }
 
     @Test(timeout = 40_000) fun `The previous button cannot lose the way back`() {
@@ -307,7 +314,7 @@ class TeaMapTest {
     @Test(timeout = 40_000) fun `A swipe over the card cannot keep the same tea`() {
         openLongjing()
         compose.onNodeWithTag("teaStory").performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Longjing village, Hangzhou, Zhejiang").assertDoesNotExist()
+        compose.onNodeWithText(after("longjing").en.place).assertExists("The next tea is not shown")
     }
 
     @Test(timeout = 40_000) fun `The next tea cannot be off the screen`() {
@@ -399,5 +406,50 @@ class TeaMapTest {
     @Test(timeout = 40_000) fun `A wide screen cannot hide the list behind a button`() {
         show()
         compose.onNodeWithTag("tea-longjing").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `A tea pushed aside by its neighbours cannot open off the screen`() {
+        lateinit var place: MapPlace
+        compose.setContent {
+            place = rememberMapPlace(map)
+            TeaTheme { TeaMapScreen(map, "en", {}, place = place) }
+        }
+        compose.runOnIdle {
+            place.camera.zoom(10f / place.camera.frame.scale)
+            place.chosen = map.walk.last().id
+        }
+        val lost = map.walk.filterIndexed { index, tea ->
+            compose.runOnIdle {
+                val side = if (index % 2 == 0) -150f else place.camera.size.width + 150f
+                place.camera.slide(Offset(side, 200f) - place.camera.frame.shown(tea.place))
+            }
+            compose.onNodeWithTag("nextTea").performClick()
+            val pin = compose.onNodeWithTag("pin-${tea.id}").getUnclippedBoundsInRoot()
+            pin.left < 0.dp || pin.right.value > place.camera.size.width
+        }
+        assertEquals("The pins are off the screen", emptyList<String>(), lost.map { it.id })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test(timeout = 40_000) fun `A keyboard cannot fail to open a pin`() {
+        show()
+        compose.onNodeWithTag("pin-ceylon").requestFocus().performKeyInput { pressKey(Key.Enter) }
+        compose.onNodeWithTag("teaCard").assertExists("The key does nothing")
+    }
+
+    @Test(timeout = 40_000) fun `A phone turned to another layout cannot forget the question`() {
+        val tester = StateRestorationTester(compose)
+        var turned = false
+        tester.setContent {
+            val place = rememberMapPlace(map)
+            TeaTheme { if (turned) Box { TeaMapScreen(map, "en", {}, place = place) } else TeaMapScreen(map, "en", {}, place = place) }
+        }
+        val (one, two) = listOf("pin-india", "pin-ilam").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        compose.onNodeWithTag("teaMap").performTouchInput {
+            click(Offset((one.left + two.right).toPx() / 2, (one.top + two.bottom).toPx() / 2))
+        }
+        turned = true
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("nearby").assertExists("The question is lost")
     }
 }

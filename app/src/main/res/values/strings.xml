@@ -197,6 +197,6 @@
     <string name="link_no_server">Нет сервера</string>
     <string name="link_title">Связь с сервером</string>
     <string name="link_online_long">Приложение подключено к серверу</string>
-    <string name="link_no_server_long">Интернет есть, но сервер не отвечает · Изменения сохраняются на устройстве</string>
+    <string name="link_no_server_long">Сеть есть, но сервер не отвечает · Изменения сохраняются на устройстве</string>
     <string name="link_check">Проверить</string>
 </resources>

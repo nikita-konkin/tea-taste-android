@@ -48,11 +48,17 @@ import ru.teaform.app.ui.theme.isLowWindow
 
 private const val VISIBLE = 0.55f
 
-/** Where the reader is on the map, which tea is open, and which types are hidden. */
+/** Where the reader is on the map, which tea is open, which types are hidden, and which pins a press left in doubt. */
 @Stable
-internal class MapPlace(val camera: MapCamera, chosen: MutableState<String?>, hidden: MutableState<List<String>>) {
+internal class MapPlace(
+    val camera: MapCamera,
+    chosen: MutableState<String?>,
+    hidden: MutableState<List<String>>,
+    unclear: MutableState<List<String>>,
+) {
     var chosen by chosen
     var hidden by hidden
+    var unclear by unclear
 }
 
 /** Keeps the place on the map; call it above any layout that changes when the phone turns. */
@@ -61,7 +67,8 @@ internal fun rememberMapPlace(map: TeaMap): MapPlace {
     val camera = rememberSaveable(saver = MapCamera.saver(map.regions)) { MapCamera(map.region(map.world)) }
     val chosen = rememberSaveable { mutableStateOf<String?>(null) }
     val hidden = rememberSaveable { mutableStateOf(emptyList<String>()) }
-    return remember(camera, chosen, hidden) { MapPlace(camera, chosen, hidden) }
+    val unclear = rememberSaveable { mutableStateOf(emptyList<String>()) }
+    return remember(camera, chosen, hidden, unclear) { MapPlace(camera, chosen, hidden, unclear) }
 }
 
 /** Shows where famous teas were created, without needing the internet. */
@@ -76,13 +83,13 @@ internal fun TeaMapScreen(
     val camera = place.camera
     var listing by rememberSaveable { mutableStateOf(false) }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    var unclear by remember { mutableStateOf(emptyList<MapPin>()) }
     val wide = isExpandedWidth()
     val low = isLowWindow()
     val tea = map.teas.firstOrNull { it.id == place.chosen }
+    fun pins() = camera.arranged.scale.let { scale -> arranged(map.teas.filter { it.type !in place.hidden }, scale) }
     fun choose(next: MapTea) {
         place.chosen = next.id
-        camera.reveal(next.place, if (wide) 1f else VISIBLE)
+        camera.reveal(pins().first { next in it.teas }.centre / camera.arranged.scale, if (wide) 1f else VISIBLE)
     }
     fun find(next: MapTea) {
         place.hidden -= next.type
@@ -91,7 +98,7 @@ internal fun TeaMapScreen(
         choose(next)
     }
     fun open(pin: MapPin) {
-        unclear = emptyList()
+        place.unclear = emptyList()
         if (pin.shared) camera.open(map.region(pin.teas.first())) else choose(pin.teas.first())
     }
     fun walk(step: Int) {
@@ -113,7 +120,7 @@ internal fun TeaMapScreen(
                 when (pins.size) {
                     0 -> place.chosen = null
                     1 -> open(pins.single())
-                    else -> unclear = pins
+                    else -> place.unclear = pins.map(MapPin::id)
                 }
             },
             modifier = space,
@@ -154,7 +161,8 @@ internal fun TeaMapScreen(
     if (listing) {
         TeaSearch(map, locale, { listing = false }, ::find)
     }
-    if (unclear.isNotEmpty()) NearbyTeas(map, unclear, locale, { unclear = emptyList() }, ::open)
+    val unclear = remember(place.unclear) { if (place.unclear.isEmpty()) emptyList() else pins().filter { it.id in place.unclear } }
+    if (unclear.isNotEmpty()) NearbyTeas(map, unclear, locale, { place.unclear = emptyList() }, ::open)
     if (filtering) {
         PickerSheet(map.label("map.types", locale), { filtering = false }) {
             TypeFilter(map, locale, place.hidden) { type ->

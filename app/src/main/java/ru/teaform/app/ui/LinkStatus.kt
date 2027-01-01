@@ -1,9 +1,12 @@
 package ru.teaform.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -71,12 +74,14 @@ private fun LinkSheet(link: Link, status: SyncState?, check: suspend () -> Unit,
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     PickerSheet(stringResource(R.string.link_title), close) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(link.icon, null)
-            Text(stringResource(link.full), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(link.icon, null)
+                Text(stringResource(link.full), style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(lastSync(status), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (link == Link.ONLINE) ErrorText(status?.error)
         }
-        Text(lastSync(status), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (link == Link.ONLINE) ErrorText(status?.error)
         SheetButtons {
             SideButton(stringResource(R.string.cancel), run = close)
             MainButton(
