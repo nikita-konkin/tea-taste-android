@@ -178,7 +178,10 @@
     <string name="models_device_unsupported">Not enough memory on this device for this model</string>
     <string name="models_not_hosted_yet">Model files are not hosted on the server yet</string>
     <string name="map">Map</string>
-    <string name="map_all_teas">All teas</string>
+    <string name="map_find_tea">Find a tea</string>
+    <string name="map_previous">Previous tea</string>
+    <string name="map_next">Next tea</string>
+    <string name="map_which_tea">Which tea?</string>
     <string name="map_tea_types">Tea types</string>
     <string name="map_close">Close</string>
     <string name="map_source">Source</string>

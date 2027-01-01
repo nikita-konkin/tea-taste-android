@@ -6,6 +6,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
 import kotlinx.serialization.Serializable
 import ru.teaform.app.data.format
+import java.text.Normalizer
+
+private val ACCENTS = Regex("\\p{M}+")
+
+/** Leaves only what matters in a search: no spaces, signs, accents, or capitals. */
+private fun plain(text: String) =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").filter(Char::isLetterOrDigit).lowercase()
 
 /** What is told about a tea in one language. */
 @Serializable
@@ -25,6 +32,8 @@ data class MapTea(
     val en: TeaStory,
     val zh: TeaStory,
 ) {
+    val place get() = projected(longitude, latitude)
+
     fun told(locale: String) = when (locale) {
         "en" -> en
         "zh" -> zh
@@ -97,6 +106,38 @@ data class TeaMap(
     val outline: MapOutline,
 ) {
     val land by lazy { MapLand(outline) }
+
+    /** All teas in an order where each next one is the closest not yet seen. */
+    val walk by lazy {
+        val left = teas.toMutableList()
+        buildList {
+            var here = left.removeAt(0)
+            add(here)
+            while (left.isNotEmpty()) {
+                here = left.minBy { (it.place - here.place).getDistance() }
+                left.remove(here)
+                add(here)
+            }
+        }
+    }
+    private val searched by lazy {
+        teas.associateWith { tea ->
+            val names = listOf(tea.ru, tea.en, tea.zh).map(TeaStory::name)
+            val rest = listOf(tea.ru, tea.en, tea.zh).map(TeaStory::place) + type(tea).let { listOf(it.ru, it.en, it.zh) } +
+                labels.values.map { it.getValue("map.country.${tea.country}") }
+            names.joinToString("|", transform = ::plain) to rest.joinToString("|", transform = ::plain)
+        }
+    }
+
+    /** The teas that match a search in any language, those with a matching name first. */
+    fun found(query: String): List<MapTea> {
+        val whole = plain(query)
+        val words = query.split(' ').map(::plain).filter(String::isNotEmpty)
+        return teas.filter { tea ->
+            val (names, rest) = searched.getValue(tea)
+            whole in names || words.all { it in names || it in rest }
+        }.sortedBy { whole !in searched.getValue(it).first }
+    }
 
     fun label(key: String, locale: String) = labels.getValue(locale).getValue(key)
     fun region(id: String) = regions.first { it.id == id }

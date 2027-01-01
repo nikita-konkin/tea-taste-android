@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
@@ -153,6 +154,7 @@ class TeaMapTest {
         show { opened = it }
         compose.onNodeWithTag("allTeas").performClick()
         compose.onNodeWithTag("tea-longjing").performClick()
+        compose.onNodeWithTag("teaStory").performTouchInput { repeat(4) { swipeUp() } }
         compose.onNodeWithTag("teaSource").performClick()
         assertEquals("The link is wrong", map.teas.first { it.id == "longjing" }.source, opened)
     }
@@ -243,6 +245,94 @@ class TeaMapTest {
         turned = true
         tester.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("teaCard").assertExists("The open tea is lost")
+    }
+
+    private fun search(text: String): List<String> = map.found(text).map { it.id }
+
+    @Test fun `A search cannot depend on spaces in a tea name`() {
+        assertEquals("The tea is not found", listOf("longjing"), search("лунцзин"))
+    }
+
+    @Test fun `A search cannot miss a name in another language`() {
+        assertEquals("The tea is not found", "longjing", search("龙井").first())
+    }
+
+    @Test fun `A search cannot miss teas of a country`() {
+        assertEquals("A tea of the country is missing", map.teas.filter { it.country == "japan" }.map { it.id }.toSet(), search("япония").toSet())
+    }
+
+    @Test fun `A search cannot depend on the letter yo or on capitals`() {
+        assertEquals("The teas differ", search("жёлтый"), search("ЖЕЛТЫЙ"))
+    }
+
+    @Test fun `A search for a type cannot be empty`() {
+        assertTrue("No yellow tea is found", search("желтый").isNotEmpty())
+    }
+
+    @Test fun `An empty search cannot hide a tea`() {
+        assertEquals("A tea is hidden", map.teas.size, search("  ").size)
+    }
+
+    @Test fun `A walk over the map cannot miss a tea`() {
+        assertEquals("A tea is missing", map.teas.map { it.id }.toSet(), map.walk.map { it.id }.toSet())
+    }
+
+    @Test(timeout = 40_000) fun `The search field cannot fail to shorten the list`() {
+        show()
+        compose.onNodeWithTag("allTeas").performClick()
+        compose.onNodeWithTag("searchTeas").performTextInput("darjeeling")
+        compose.onNodeWithTag("tea-longjing").assertDoesNotExist()
+    }
+
+    @Test(timeout = 40_000) fun `The search field cannot be above the list`() {
+        show()
+        compose.onNodeWithTag("allTeas").performClick()
+        val list = compose.onNodeWithTag("teaList").getBoundsInRoot()
+        assertTrue("The field is out of reach", compose.onNodeWithTag("searchTeas").getBoundsInRoot().top >= list.bottom)
+    }
+
+    @Test(timeout = 40_000) fun `The next button cannot keep the same tea`() {
+        openLongjing()
+        compose.onNodeWithTag("nextTea").performClick()
+        compose.onNodeWithText("Longjing village, Hangzhou, Zhejiang").assertDoesNotExist()
+    }
+
+    @Test(timeout = 40_000) fun `The previous button cannot lose the way back`() {
+        openLongjing()
+        compose.onNodeWithTag("nextTea").performClick()
+        compose.onNodeWithTag("previousTea").performClick()
+        compose.onNodeWithText("Longjing village, Hangzhou, Zhejiang").assertExists("The way back is lost")
+    }
+
+    @Test(timeout = 40_000) fun `A swipe over the card cannot keep the same tea`() {
+        openLongjing()
+        compose.onNodeWithTag("teaStory").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Longjing village, Hangzhou, Zhejiang").assertDoesNotExist()
+    }
+
+    @Test(timeout = 40_000) fun `The next tea cannot be off the screen`() {
+        openLongjing()
+        repeat(9) { compose.onNodeWithTag("nextTea").performClick() }
+        val next = map.walk[(map.walk.indexOfFirst { it.id == "longjing" } + 9) % map.walk.size]
+        compose.onNodeWithTag("pin-${next.id}").assertIsDisplayed()
+    }
+
+    @Test(timeout = 40_000) fun `A press on a name cannot be lost`() {
+        show()
+        val pin = compose.onNodeWithTag("pin-ceylon").getBoundsInRoot()
+        compose.onNodeWithTag("teaMap").performTouchInput {
+            click(Offset(pin.right.toPx() + 30.dp.toPx(), (pin.top + pin.bottom).toPx() / 2))
+        }
+        compose.onNodeWithTag("teaCard").assertExists("The name does nothing")
+    }
+
+    @Test(timeout = 40_000) fun `A press between two pins cannot open one by chance`() {
+        show()
+        val (one, two) = listOf("pin-india", "pin-ilam").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        compose.onNodeWithTag("teaMap").performTouchInput {
+            click(Offset((one.left + two.right).toPx() / 2, (one.top + two.bottom).toPx() / 2))
+        }
+        compose.onNodeWithTag("nearby").assertIsDisplayed()
     }
 
     @Test(timeout = 40_000) fun `A tap on empty land cannot close the next card`() {

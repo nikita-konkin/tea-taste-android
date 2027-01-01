@@ -19,6 +19,8 @@ internal const val CLOSE_VIEW = 9f
 private const val CLOSEST = 600f
 private const val FARTHEST = 2f
 private const val ROUNDS = 300
+private const val REACH = 26f
+private const val DOUBT = 12f
 private val SHRINK = cos(28 * PI / 180).toFloat()
 
 /** The place on the flat map, in the same units as the site's outline. */
@@ -85,6 +87,12 @@ internal fun spread(pins: List<MapPin>, gap: Float): List<MapPin> {
         round += 1
     } while (crowded && round < ROUNDS)
     return pins.mapIndexed { index, pin -> pin.copy(centre = Offset(x[index], y[index])) }
+}
+
+/** The pins that a press may mean: the closest one and those almost as close. */
+internal fun touched(pins: List<MapPin>, at: Offset): List<MapPin> {
+    val near = pins.map { it to (it.centre - at).getDistance() }.filter { it.second <= REACH }.sortedBy { it.second }
+    return near.filter { it.second - near.first().second < DOUBT }.map { it.first }
 }
 
 /** A name and the boxes where it may be written, the best one first. */

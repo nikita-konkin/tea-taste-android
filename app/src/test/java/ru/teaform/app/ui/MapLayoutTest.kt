@@ -107,6 +107,20 @@ class MapLayoutTest {
         assertEquals("The teas are still gathered", listOf("assam", "nilgiri"), gathered(teas, 31f).map { it.id })
     }
 
+    @Test fun `A press on the middle of a pin cannot be unclear`() {
+        val pins = listOf(pin("one", 77f, 91f), pin("two", 106f, 91f))
+        assertEquals("The press is unclear", listOf("one"), touched(pins, Offset(79f, 90f)).map { it.id })
+    }
+
+    @Test fun `A press between two pins cannot choose one by chance`() {
+        val pins = listOf(pin("one", 77f, 91f), pin("two", 106f, 91f), pin("far", 177f, 91f))
+        assertEquals("A tea is chosen by chance", listOf("one", "two"), touched(pins, Offset(90f, 93f)).map { it.id })
+    }
+
+    @Test fun `A press far from every pin cannot choose a tea`() {
+        assertEquals("A far tea is chosen", emptyList<MapPin>(), touched(listOf(pin("one", 77f, 91f)), Offset(77f, 131f)))
+    }
+
     @Test fun `Dragging cannot rearrange the pins`() {
         val camera = MapCamera(MapRegion("east", 116.3f, 24.1f, 120.7f, 28.3f)).apply { resize(Size(411f, 397f)) }
         val before = camera.arranged
