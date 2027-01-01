@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -212,6 +214,7 @@ enum class MainTab(
 ) {
     SESSIONS("sessions", R.string.sessions, Icons.Rounded.LocalCafe, Icons.Outlined.LocalCafe),
     EXPLORE("explore", R.string.explore, Icons.Rounded.Explore, Icons.Outlined.Explore),
+    MAP("map", R.string.map, Icons.Rounded.Map, Icons.Outlined.Map),
     SETTINGS("settings", R.string.settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
 

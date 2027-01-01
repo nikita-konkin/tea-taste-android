@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,8 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import ru.teaform.app.data.HttpFailure
 import ru.teaform.app.data.LoginView
@@ -61,6 +64,9 @@ import ru.teaform.app.ui.SessionsScreen
 import ru.teaform.app.ui.SettingsScreen
 import ru.teaform.app.ui.SignInScreen
 import ru.teaform.app.ui.SuggestionDialog
+import ru.teaform.app.ui.TeaMap
+import ru.teaform.app.ui.TeaMapScreen
+import ru.teaform.app.ui.rememberMapPlace
 import ru.teaform.app.ui.theme.MainTab
 import ru.teaform.app.ui.theme.TeaAdaptiveShell
 import ru.teaform.app.ui.theme.TeaTheme
@@ -348,6 +354,10 @@ private fun Navigation(
             var refreshingSessions by remember { mutableStateOf(false) }
             var refreshingExplore by remember { mutableStateOf(false) }
             val wide = isExpandedWidth()
+            val map = produceState<TeaMap?>(null, selectedTab) {
+                if (selectedTab == MainTab.MAP) value = withContext(Dispatchers.Default) { graph.teaMap.also { it.land } }
+            }.value
+            val mapPlace = map?.let { rememberMapPlace(it) }
 
             LaunchedEffect(selectedTab) {
                 if (selectedTab == MainTab.EXPLORE && publicFeed.isEmpty()) {
@@ -496,6 +506,9 @@ private fun Navigation(
                         } else {
                             exploreList(contentModifier)
                         }
+                    }
+                    MainTab.MAP -> {
+                        if (map != null && mapPlace != null) TeaMapScreen(map, locale, openBrowser, contentModifier, mapPlace)
                     }
                     MainTab.SETTINGS -> {
                         SettingsScreen(

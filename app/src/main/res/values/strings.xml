@@ -178,4 +178,9 @@
     <string name="models_wifi_required">Подключитесь к Wi-Fi или отключите ограничение выше</string>
     <string name="models_device_unsupported">Устройству недостаточно памяти для этой модели</string>
     <string name="models_not_hosted_yet">Файлы модели ещё не опубликованы на сервере</string>
+    <string name="map">Карта</string>
+    <string name="map_all_teas">Все чаи</string>
+    <string name="map_tea_types">Типы чая</string>
+    <string name="map_close">Закрыть</string>
+    <string name="map_source">Источник</string>
 </resources>

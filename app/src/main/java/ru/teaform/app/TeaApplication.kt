@@ -34,6 +34,7 @@ import ru.teaform.app.data.SyncResult
 import ru.teaform.app.data.TeaDatabase
 import ru.teaform.app.data.VkAttempt
 import ru.teaform.app.ui.Dictionaries
+import ru.teaform.app.ui.TeaMap
 import ru.teaform.app.ui.theme.AppAppearance
 import java.io.File
 import java.util.Locale
@@ -73,6 +74,7 @@ class AppGraph(context: Context) {
     )
     val models = ModelManager(context, BuildConfig.API_URL.toHttpUrl(), http)
     val dictionaries = Dictionaries.load(context)
+    val teaMap by lazy { TeaMap.load(context) }
     val sync = SyncSchedule(context)
     val online = connectivity(context)
 }

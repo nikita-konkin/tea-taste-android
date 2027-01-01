@@ -177,4 +177,9 @@
     <string name="models_wifi_required">请连接 Wi-Fi 或关闭上方“仅 Wi-Fi”开关</string>
     <string name="models_device_unsupported">此设备内存不足以运行该模型</string>
     <string name="models_not_hosted_yet">服务器尚未托管该模型文件</string>
+    <string name="map">地图</string>
+    <string name="map_all_teas">所有茶</string>
+    <string name="map_tea_types">茶类</string>
+    <string name="map_close">关闭</string>
+    <string name="map_source">资料来源</string>
 </resources>

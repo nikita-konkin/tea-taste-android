@@ -177,4 +177,9 @@
     <string name="models_wifi_required">Connect to Wi-Fi or turn off the Wi-Fi-only switch above</string>
     <string name="models_device_unsupported">Not enough memory on this device for this model</string>
     <string name="models_not_hosted_yet">Model files are not hosted on the server yet</string>
+    <string name="map">Map</string>
+    <string name="map_all_teas">All teas</string>
+    <string name="map_tea_types">Tea types</string>
+    <string name="map_close">Close</string>
+    <string name="map_source">Source</string>
 </resources>
