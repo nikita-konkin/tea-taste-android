@@ -128,8 +128,14 @@ val verifyDictionaries = tasks.register<Exec>("verifyDictionaries") {
     commandLine("node", rootProject.file("tools/export-app-data.cjs"), api.asFile, "--site=${site.asFile}", "--check")
 }
 
-tasks.named("check") { dependsOn(verifyDictionaries) }
-tasks.named("lint") { dependsOn(verifyDictionaries) }
+val verifyTeaMap = tasks.register<Exec>("verifyTeaMap") {
+    val site = rootProject.layout.projectDirectory.dir("../tea-taste-frontend")
+    onlyIf("sibling site repository exists") { site.asFile.resolve(".git").exists() }
+    commandLine("node", rootProject.file("tools/export-tea-map.cjs"), site.asFile, "--check")
+}
+
+tasks.named("check") { dependsOn(verifyDictionaries, verifyTeaMap) }
+tasks.named("lint") { dependsOn(verifyDictionaries, verifyTeaMap) }
 
 
 val sdk = configurations.create("robolectricSdk")

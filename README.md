@@ -13,6 +13,10 @@ node tools/run-integration.cjs
 
 The disposable integration database runs in Docker. For a manual emulator check, run `node tools/run-integration.cjs --device`, then open the debug build on `teaform_api36` and sign in with the disposable account printed in the terminal. Debug builds default to `http://10.0.2.2:3001/`. Press Enter in the harness when finished to read the saved tastings from `/sync/bootstrap` and stop the API and database.
 
+### Update the tea map
+
+The Map tab works offline from `app/src/main/assets/tea-map.json`, a copy of the map in `../tea-taste-frontend`. When the tea list, the texts, or the outline change on the site's `main` branch, run `node tools/export-tea-map.cjs` and release the app. The `check` and `lint` tasks fail while the copy differs from the site.
+
 ### Sign the release
 
 Put the following settings in `.teaform/keystore.properties` in your home folder, outside the repository. Use an existing release key and forward slashes in Windows paths.
