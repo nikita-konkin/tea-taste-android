@@ -1,8 +1,60 @@
-# TeaForm Android
+# TeaForm for Android
 
-## Tasting app (`:app`)
+A tea tasting journal that works without the Internet. Write down what you brewed, steep by steep, and the app keeps your notes in sync with [teaform.ru](https://teaform.ru).
 
-TeaForm (`ru.teaform.app`) records typed tastings on Android 10 and later. Tastings and unsent changes live in Room. WorkManager syncs them when a network is available and keeps drafts if sign-in expires. The encrypted login lives in Android's no-backup directory, with its key in Android Keystore.
+**[Download the latest version](https://github.com/nikita-konkin/tea-taste-android/releases/latest)** for Android 8 and later.
+
+| Journal | A single steep | Public tastings |
+| --- | --- | --- |
+| ![List of tastings with ratings and notes](docs/screenshots/journal.png) | ![A steep with its time, aromas and tastes](docs/screenshots/steep.png) | ![Tastings that other people published](docs/screenshots/explore.png) |
+
+| Tea map | Where a tea comes from | How to brew it |
+| --- | --- | --- |
+| ![World map with 50 teas](docs/screenshots/map.png) | ![Da Hong Pao in the Wuyi Mountains](docs/screenshots/place.png) | ![Brewing advice for oolong](docs/screenshots/brewing.png) |
+
+The tastings in the pictures are made-up examples.
+
+## What it does
+
+- **Tasting journal.** Record the tea, water, teaware and photos, then the time, rating, aromas and tastes of every steep. A built-in timer fills in the time.
+- **Works offline.** Notes are saved on the phone first and sent when there is a connection. The app always shows whether it can reach the server.
+- **Tea map.** 50 teas from China, Taiwan, Japan, India and other countries, placed where each one was created, with its story and sources.
+- **Brewing advice.** Amount of leaf, water temperature and steeping times for seven types of tea, taken from Chinese sources and shown next to the original text.
+- **Voice notes.** Speak while you taste. With a speech model installed, the phone turns speech into text and the app can suggest how to fill in the form.
+- **Public tastings.** Read what others have published, or publish your own.
+- **Three languages.** Russian, English and Chinese, with light and dark themes.
+
+## Install
+
+1. Open the [latest release](https://github.com/nikita-konkin/tea-taste-android/releases/latest) on your phone and download the `.apk` file.
+2. Open the file. Android asks for permission to install apps from your browser; allow it.
+3. Sign in with your teaform.ru account, or create one in the app.
+
+A new version installs over the old one and keeps your notes.
+
+Speech recognition works on the phone itself. It needs Android 10, a 64-bit ARM processor, about 6 GB of memory and a speech model, which you download in the settings. Without it you can still record a note and type its text yourself.
+
+## Privacy
+
+Tastings are stored on the phone and on teaform.ru, and only you see them until you publish them. The app uses the microphone only while you record. A recording that the phone cannot turn into text is uploaded to teaform.ru. If you ask the app to fill in the form for you, the text of your voice note goes through teaform.ru to DeepSeek. You can delete your account in the settings. Read the [privacy policy](https://teaform.ru/privacy).
+
+## Related projects
+
+- [tea-taste-frontend](https://github.com/nikita-konkin/tea-taste-frontend): the website
+- [tea-taste-api](https://github.com/nikita-konkin/tea-taste-api): the server
+
+## For developers
+
+The app is written in Kotlin with Jetpack Compose. Tastings and unsent changes live in Room. WorkManager syncs them when a network is available and keeps drafts if sign-in expires. The encrypted login lives in Android's no-backup directory, with its key in Android Keystore.
+
+| Module | Purpose |
+| --- | --- |
+| `:app` | The tasting app |
+| `:speech` | Speech recognition on the phone |
+| `:llm` | Language model on the phone, used by the benchmark |
+| `:benchapp` | [Benchmark](benchapp/README.md) for speech and language models |
+
+### Build
 
 From this directory, use JDK 21, Android SDK Platform 37.0 and Build Tools 36.0.0:
 
@@ -34,54 +86,4 @@ Run `.\gradlew.bat :app:assembleRelease` for an APK or `.\gradlew.bat :app:bundl
 
 For each release APK, run `zipalign -c -P 16 -v 4 <apk>`. Extract the native libraries and run `llvm-objdump -p <library.so>` on each one. Every `LOAD` segment must report alignment of at least `2**14`.
 
-## Benchmark (`:benchapp`)
-
-Stage 0 measures offline speech recognition and JSON extraction over a tasting session. The app processes a bundle made by the PC evaluation kit and writes JSONL that the kit can score. It supports arm64-v8a devices from Android 10 and targets Android 16.
-
-## Build and install
-
-In PowerShell from this directory, use the installed JDK 21, Android SDK Platform 36, Build Tools 36.0.0, NDK 28.2.13676358 and CMake 3.22.1. The first build fetches the pinned Gradle, Maven and llama.cpp artifacts.
-
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat assembleDebug test lint
-$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
-& $adb install -r .\benchapp\build\outputs\apk\debug\benchapp-debug.apk
-```
-
-## Run a bundle
-
-1. Open **TeaForm Benchmark** once to create its external files directory. Enable USB debugging and select one device with adb. Use `adb -s <serial>` when several devices are connected.
-2. Push the complete bundle. The expected manifest path ends in `files/bundle/bundle.json`. For a new bundle, use:
-
-   ```powershell
-   & $adb push 'N:\path\to\bench-bundle' /sdcard/Android/data/ru.teaform.bench/files/bundle
-   ```
-
-3. Tap **Reload bundle**, check the models and repetition count, then tap **Start**. Keep the app visible to keep the screen on. **Stop** takes effect at a safe boundary after any native load or decode already in progress.
-4. After the summary appears, pull the results. If Android killed the app, reopen it before pulling so it can append any matching process exit record.
-
-   ```powershell
-   & $adb pull /sdcard/Android/data/ru.teaform.bench/files/results .\results
-   ```
-
-The run checks each GGUF's SHA-256 before timing its first load. A cold extraction is the first inference after loading a model. Every new note requires unloading the language model before ASR. The header can reuse the last load if the last note had an extraction. Prefix state persists across runs and `prefixCache` reports whether each extraction restored it. A cold load can therefore have a cache hit, and the filesystem can still have model pages cached.
-
-The JSONL uses one-based repetitions and a null note ID for the header. ASR's `generateMs` includes WAV reading, VAD and recognition. Its output token count comes from sherpa-onnx. LLM `prefillMs` includes formatting, tokenization and prefix state I/O. `totalMs` covers model loading and inference through completion, before platform metric sampling, result-file sync and engine teardown. `vmHwmKb` is the process-wide high-water mark. Thermal headroom may be unavailable and the app reuses readings for up to 10 seconds. Android 11 and later supply historical process exit information when the OS recorded a matching exit. If ASR fails, its row carries the error and the paired extraction receives any transcript available, which is empty on a decode exception.
-
-## Device plan
-
-| Device | Run |
-| --- | --- |
-| 6 GB arm64 phone | Run the smaller GGUF candidate first. Check whether it completes repeated eight-brewing sessions, then compare larger candidates from the same bundle. |
-| 8 GB arm64 mid-range phone | Compare the same candidates for per-note latency, memory, thermal headroom and extraction quality. |
-| Arm64 flagship | Run the same bundle and repetitions to establish the faster-device baseline and check sustained temperature behavior. |
-
-Use the same evaluation bundle, repetitions and comparable starting temperatures on all three phones. Keep device results in separate folders for scoring and comparison.
-
-## Pinned native sources
-
-- `:speech` uses sherpa-onnx **v2.0.4**. Its unchanged Kotlin API subset and the Android arm64 JNI and ONNX Runtime libraries are vendored. The AAR SHA-256 is `1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc` and the source archive SHA-256 is `f3688e5c97c6f2bf8cfd2bcfb4740005373a281054663162c52b026eebca2de1`. See [release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4) and [vendored checksums](speech/VENDOR.sha256).
-- `:llm` builds llama.cpp **b13171** from its SHA-256-pinned archive in [CMakeLists.txt](llm/src/main/cpp/CMakeLists.txt). The JNI library uses the model's GGUF chat template through llama.cpp's Jinja renderer and runs greedy GBNF-constrained generation on the CPU. [Release](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
-- The version catalog pins AGP **9.5.3**, Kotlin **2.5.0** and Compose BOM **2026.06.01**. The Gradle wrapper pins **9.6.0**. Compose 1.11.4 supports compiling with the installed API 36 SDK.
+See the [release checklist](RELEASE-CHECKLIST.md) for the store steps.
