@@ -199,4 +199,19 @@
     <string name="link_online_long">Приложение подключено к серверу</string>
     <string name="link_no_server_long">Сеть есть, но сервер не отвечает · Изменения сохраняются на устройстве</string>
     <string name="link_check">Проверить</string>
+    <string name="brewing_open">Как заваривать</string>
+    <string name="brewing_title">%1$s: как заваривать</string>
+    <string name="brewing_gaiwan">Гайвань</string>
+    <string name="brewing_cup">Кружка или стакан</string>
+    <string name="brewing_leaf">Лист и вода</string>
+    <string name="brewing_leaf_value">%1$s г на %2$d мл</string>
+    <string name="brewing_heat">Температура</string>
+    <string name="brewing_times">Время</string>
+    <string name="brewing_seconds">%1$s с</string>
+    <string name="brewing_minutes">%1$s мин</string>
+    <string name="brewing_more">%1$s, затем ещё по %2$d с</string>
+    <string name="brewing_longer">%1$s, затем дольше</string>
+    <string name="brewing_other">Другой способ</string>
+    <string name="brewing_tips">Советы</string>
+    <string name="brewing_sources">Источники</string>
 </resources>

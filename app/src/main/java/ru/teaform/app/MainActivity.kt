@@ -576,6 +576,7 @@ private fun Navigation(
                 graph.store.voiceNotes(currentOwner, newId)
             }.collectAsState(emptyList())
             SessionEditor(
+                openLink = openBrowser,
                 initial = SessionContent(),
                 dictionaries = graph.dictionaries,
                 locale = locale,
@@ -669,6 +670,7 @@ private fun Navigation(
             } else {
                 val initialContent = current.content()!!.copy(publicAccess = current.publicAccess)
                 SessionEditor(
+                    openLink = openBrowser,
                     initial = initialContent,
                     dictionaries = graph.dictionaries,
                     locale = locale,

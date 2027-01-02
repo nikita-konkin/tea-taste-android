@@ -69,6 +69,7 @@ internal fun TeaCard(map: TeaMap, tea: MapTea, locale: String, openSource: (Stri
                 if (locale != "zh") Text(tea.zh.name, style = MaterialTheme.typography.titleMedium)
                 Text("${map.type(tea).display(locale)} · ${story.created}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(story.place, style = MaterialTheme.typography.titleSmall)
+                BrewingButton(tea.type, map.type(tea).display(locale), locale, openSource)
                 Text(story.story, style = MaterialTheme.typography.bodyLarge)
                 Row(
                     Modifier.clickable(role = Role.Button) { openSource(tea.source) }.thumb().testTag("teaSource"),

@@ -198,4 +198,19 @@
     <string name="link_online_long">应用已连接到服务器</string>
     <string name="link_no_server_long">网络可用，但服务器没有响应 · 更改已保存在此设备上</string>
     <string name="link_check">立即检查</string>
+    <string name="brewing_open">冲泡方法</string>
+    <string name="brewing_title">%1$s · 冲泡方法</string>
+    <string name="brewing_gaiwan">盖碗</string>
+    <string name="brewing_cup">杯泡</string>
+    <string name="brewing_leaf">茶与水</string>
+    <string name="brewing_leaf_value">%1$s 克 / %2$d 毫升</string>
+    <string name="brewing_heat">水温</string>
+    <string name="brewing_times">时间</string>
+    <string name="brewing_seconds">%1$s 秒</string>
+    <string name="brewing_minutes">%1$s 分钟</string>
+    <string name="brewing_more">%1$s，之后每泡加 %2$d 秒</string>
+    <string name="brewing_longer">%1$s，之后逐泡延长</string>
+    <string name="brewing_other">另一种方法</string>
+    <string name="brewing_tips">建议</string>
+    <string name="brewing_sources">来源</string>
 </resources>

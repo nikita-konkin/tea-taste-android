@@ -198,4 +198,19 @@
     <string name="link_online_long">The app is connected to the server</string>
     <string name="link_no_server_long">There is a network, but the server is not answering · Changes are saved on this device</string>
     <string name="link_check">Check now</string>
+    <string name="brewing_open">How to brew</string>
+    <string name="brewing_title">%1$s: how to brew</string>
+    <string name="brewing_gaiwan">Gaiwan</string>
+    <string name="brewing_cup">Cup or glass</string>
+    <string name="brewing_leaf">Leaf and water</string>
+    <string name="brewing_leaf_value">%1$s g per %2$d ml</string>
+    <string name="brewing_heat">Temperature</string>
+    <string name="brewing_times">Time</string>
+    <string name="brewing_seconds">%1$s s</string>
+    <string name="brewing_minutes">%1$s min</string>
+    <string name="brewing_more">%1$s, then %2$d s more each time</string>
+    <string name="brewing_longer">%1$s, then longer</string>
+    <string name="brewing_other">Another way</string>
+    <string name="brewing_tips">Tips</string>
+    <string name="brewing_sources">Sources</string>
 </resources>
