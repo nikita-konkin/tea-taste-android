@@ -29,6 +29,7 @@ import okhttp3.OkHttpClient
 import ru.teaform.app.data.AccountRepository
 import ru.teaform.app.data.EncryptedLoginStorage
 import ru.teaform.app.data.ModelManager
+import ru.teaform.app.data.ServerLink
 import ru.teaform.app.data.SessionStore
 import ru.teaform.app.data.SyncResult
 import ru.teaform.app.data.TeaDatabase
@@ -62,17 +63,20 @@ class AppGraph(context: Context) {
     val deviceProfile = DeviceCapabilities.detect(context)
     private val db = TeaDatabase.open(context)
     val store = SessionStore(db)
+    private val address = BuildConfig.API_URL.toHttpUrl()
+    val server = ServerLink(address.host)
     private val http = OkHttpClient.Builder()
+        .eventListenerFactory(server)
         .callTimeout(25, TimeUnit.SECONDS)
         .followRedirects(false)
         .retryOnConnectionFailure(false)
         .build()
     val accounts = AccountRepository(
-        BuildConfig.API_URL.toHttpUrl(), http, language::apiLanguage,
+        address, http, language::apiLanguage,
         EncryptedLoginStorage(File(context.noBackupFilesDir, "login.aes")), store,
         VkAttempt(File(context.noBackupFilesDir, "vk-attempt")),
     )
-    val models = ModelManager(context, BuildConfig.API_URL.toHttpUrl(), http)
+    val models = ModelManager(context, address, http)
     val dictionaries = Dictionaries.load(context)
     val teaMap by lazy { TeaMap.load(context) }
     val sync = SyncSchedule(context)

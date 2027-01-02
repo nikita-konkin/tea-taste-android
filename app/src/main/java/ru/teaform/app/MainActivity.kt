@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -51,6 +54,8 @@ import ru.teaform.app.data.SessionContent
 import ru.teaform.app.data.SessionItem
 import ru.teaform.app.data.SessionRow
 import ru.teaform.app.data.format
+import ru.teaform.app.ui.LinkStatus
+import ru.teaform.app.ui.link
 import ru.teaform.app.ui.ConflictScreen
 import ru.teaform.app.ui.ExploreScreen
 import ru.teaform.app.ui.Page
@@ -187,6 +192,11 @@ private fun Navigation(
     val publicFeed by remember { graph.store.publicFeed() }.collectAsState(emptyList())
     val appearance by graph.appearance.state.collectAsState()
     val online by graph.online.collectAsState(true)
+    val answering by graph.server.answering.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle, online) {
+        if (online) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { graph.server.watch { graph.accounts.isRegistrationOpen() } }
+    }
 
     fun rows() = sessions?.value.orEmpty()
     var busy by remember { mutableStateOf(false) }
@@ -380,6 +390,12 @@ private fun Navigation(
                             )
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        actions = {
+                            LinkStatus(link(online, answering), status) {
+                                graph.accounts.isRegistrationOpen()
+                                if (login.canSync && graph.server.answering.value == true) graph.sync.refresh()
+                            }
+                        },
                     )
                 },
             ) { contentModifier ->

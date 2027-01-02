@@ -95,6 +95,14 @@ internal fun touched(pins: List<MapPin>, at: Offset): List<MapPin> {
     return near.filter { it.second - near.first().second < DOUBT }.map { it.first }
 }
 
+/** The pins meant by a press: a mark or a name right under the finger wins over its neighbours. */
+internal fun meant(pins: List<MapPin>, names: List<Pair<MapPin, Rect>>, radius: Float, at: Offset): List<MapPin> {
+    val marked = pins.any { (it.centre - at).getDistance() <= radius }
+    fun named(slack: Float) = names.firstOrNull { it.second.inflate(slack).contains(at) }?.first
+    val exact = if (marked) null else named(0f)
+    return exact?.let(::listOf) ?: touched(pins, at).ifEmpty { listOfNotNull(named(8f)) }
+}
+
 /** A name and the boxes where it may be written, the best one first. */
 internal data class MapName(val id: String, val options: List<Rect>)
 
